@@ -1,4 +1,12 @@
 :root { color-scheme: dark; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --bg: #1b1918; --panel: #25211f; --line: #493c35; --ink: #fff1e5; --low: #cfbdb0; --accent: #ffb69b; }
+:root[data-theme="light"] { color-scheme: light; --bg: #f7f2eb; --panel: #fffbf5; --line: #daccc0; --ink: #302420; --low: #66574e; --accent: #96382d; }
+[data-theme="light"] button { background: #f6eee6; }
+[data-theme="light"] .primary { background: var(--accent); color: #fffaf6; }
+[data-theme="light"] .banner { background: linear-gradient(110deg, #fff8ee, #efdbcb); border-color: var(--line); }
+[data-theme="light"] .squad, [data-theme="light"] .pill { background: #f4ebe2; }
+[data-theme="light"] .player { background: color-mix(in srgb, var(--job) 21%, #fffaf4); }
+[data-theme="light"] .empty { background: transparent; }
+[data-theme="light"] .error { color: #952f26; }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--bg); }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -62,4 +70,8 @@ dialog::backdrop { background: #0d0b0bc9; }
   .toolbar button { padding: .45rem; }
   .brand img { width: 32px; height: 32px; }
   .squads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .top { flex-wrap: wrap; padding-block: 8px; }
+  .toolbar { flex-wrap: wrap; }
 }

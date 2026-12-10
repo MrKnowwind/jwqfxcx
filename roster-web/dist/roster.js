@@ -30,7 +30,7 @@ function parseRoster(input) {
   const data = rosterCodec.decode(input)
   if (data?.format !== 'jwqf-roster-v1' || typeof data.eventId !== 'string' ||
       typeof data.title !== 'string' || !Number.isSafeInteger(data.rosterRevision) ||
-      !Array.isArray(data.players)) throw new Error('请粘贴从剑舞秋枫小程序复制的帮战名单。')
+      !Array.isArray(data.players)) throw new Error('请粘贴从剑舞秋枫小程序复制的活动名单。')
   const keys = new Set()
   const seats = new Set()
   for (const player of data.players) {
@@ -197,6 +197,7 @@ byId('import-dialog').querySelector('form').addEventListener('submit', event => 
     selected = ''
     jobFilter.value = ''
     byId('event-title').textContent = roster.title
+    byId('roster-heading').textContent = roster.eventType === '约战' ? '约战排表' : roster.eventType === '帮战' ? '帮战排表' : '活动排表'
     status.textContent = '已导入 ' + roster.players.length + ' 名报名成员。'
     byId('import-text').value = ''
     byId('import-dialog').close()

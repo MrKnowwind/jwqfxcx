@@ -89,22 +89,29 @@ function mergeRosterPresets(existing, incoming, deleted = []) {
   return validatePresets([...existing.filter(item => !removed.has(item.name) && !replaced.has(item.name)), ...updates])
 }
 
-function battleLineup(event, entries) {
-  const active = new Map(entries.filter(entry => entry.active).map(entry => [entry.userId, entry]))
-  if (Array.isArray(event.lineup)) {
-    return event.lineup.filter(item => active.has(item.participant) &&
-      (active.get(item.participant).revision || 0) === item.revision)
-  }
-  const counts = new Map()
-  const lineup = []
-  for (const entry of active.values()) {
-    if (!entry.team || entry.team >= ROSTER_TEAMS.length) continue
-    const count = counts.get(entry.team) || 0
-    if (count >= SQUAD_SIZE) continue
-    counts.set(entry.team, count + 1)
-    lineup.push({ participant: entry.userId, revision: entry.revision || 0, slot: (entry.team - 1) * SQUAD_SIZE + count + 1 })
+function placeLegacyTeams(rows, lineup = []) {
+  const occupied = new Set(lineup.map(item => item.slot))
+  for (const { participant, revision, team } of rows) {
+    if (!Number.isInteger(team) || team < 1 || team > BATTLE_CAPACITY / SQUAD_SIZE) continue
+    const start = (team - 1) * SQUAD_SIZE + 1
+    const slot = Array.from({ length: SQUAD_SIZE }, (_, index) => start + index).find(seat => !occupied.has(seat))
+    if (!slot) continue
+    occupied.add(slot)
+    lineup.push({ participant, revision, slot })
   }
   return lineup
+}
+
+function eventLineup(event, entries) {
+  const active = new Map(entries.filter(entry => entry.active).map(entry => [entry.userId, entry]))
+  if (Array.isArray(event.lineup)) {
+    const current = event.lineup.filter(item => active.has(item.participant) &&
+      (active.get(item.participant).revision || 0) === item.revision)
+    return placeLegacyTeams(current.filter(item => !item.slot), current.filter(item => item.slot))
+  }
+  return placeLegacyTeams([...active.values()].map(entry => ({
+    participant: entry.userId, revision: entry.revision || 0, team: entry.team
+  })))
 }
 
 function createGuild(repo, options = {}) {
@@ -345,17 +352,16 @@ function createGuild(repo, options = {}) {
         const entries = await repo.list('enrollments', { eventId: event._id })
         const own = entries.find(entry => entry.userId === id)
         const managerial = current.status === 'admin'
-        const isBattle = event.type === '帮战'
-        const lineup = new Map(battleLineup(event, entries).map(item => [item.participant, item]))
+        const lineup = new Map(eventLineup(event, entries).map(item => [item.participant, item.slot]))
         const branches = new Map((event.lineupBranches || []).map(item => [item.participant, item]))
         return {
           event: publicEvent(event), enrollment: own?.active ? own : null, leave: own?.onLeave ? { reason: own.reason } : null,
           managerial, rosterRevision: managerial ? event.lineupRevision || 0 : 0,
           participants: entries.filter(entry => entry.active).map((entry, index) => {
             const { _id, name, job, userId, link, note, grade, submittedAt, position, revision } = entry
-            const slot = isBattle ? lineup.get(userId)?.slot || 0 : 0
-            const team = isBattle ? teamForSlot(slot) : Array.isArray(event.lineup) ? lineup.get(userId)?.team || 0 : entry.team || 0
-            const teamLabel = isBattle ? battleTeamName(team) : ROSTER_TEAMS[team]
+            const slot = lineup.get(userId) || 0
+            const team = teamForSlot(slot)
+            const teamLabel = battleTeamName(team)
             const row = { name, job, branch: rosterBranch(entry, branches), team, teamLabel, slot }
             return managerial ? { ...row, _id, userId, key: rosterKey(entry), link, note, grade, submittedAt, position: position || '', revision: revision || 0 }
               : { ...row, _id: index }
@@ -412,26 +418,15 @@ function createGuild(repo, options = {}) {
         const entry = await enrollmentFor(participant, event)
         requireValue(entry, '只能为已报名的成员排表')
         requireValue((entry.revision || 0) === revision, '报名已变更，请刷新')
-        if (event.type === '帮战') {
-          const lineup = battleLineup(event, await repo.list('enrollments', { eventId: event._id, active: true }))
-          const existing = lineup.find(item => item.participant === participant)
-          if (teamForSlot(existing?.slot || 0) === team) return true
-          if (!team) return saveRosterMove(event, lineup, entry, 0)
-          const first = (team - 1) * SQUAD_SIZE + 1
-          const slot = Array.from({ length: SQUAD_SIZE }, (_, index) => first + index)
-            .find(seat => !lineup.some(item => item.slot === seat))
-          requireValue(slot, '这支队伍已满，请在排表页选择席位')
-          return saveRosterMove(event, lineup, entry, slot)
-        }
-        if (Array.isArray(event.lineup)) {
-          const lineup = battleLineup(event, await repo.list('enrollments', { eventId: event._id, active: true }))
-            .filter(item => item.participant !== participant)
-          if (team) lineup.push({ participant, revision, team })
-          return saveLineup(event, lineup)
-        }
-        if ((entry.team || 0) === team) return true
-        requireValue(await repo.change('enrollments', attendanceFilter(entry), { team }), '报名已变更，请刷新')
-        return true
+        const lineup = eventLineup(event, await repo.list('enrollments', { eventId: event._id, active: true }))
+        const existing = lineup.find(item => item.participant === participant)
+        if (teamForSlot(existing?.slot || 0) === team) return true
+        if (!team) return saveRosterMove(event, lineup, entry, 0)
+        const first = (team - 1) * SQUAD_SIZE + 1
+        const slot = Array.from({ length: SQUAD_SIZE }, (_, index) => first + index)
+          .find(seat => !lineup.some(item => item.slot === seat))
+        requireValue(slot, '这支队伍已满，请在排表页选择席位')
+        return saveRosterMove(event, lineup, entry, slot)
       }
       case 'moveRoster':
       case 'setRosterBranch': {
@@ -447,11 +442,11 @@ function createGuild(repo, options = {}) {
           requireValue(await repo.change('enrollments', attendanceFilter(entry), { branch: payload.branch }), '报名已变更，请刷新')
           return true
         }
-        requireValue(event.type === '帮战' && Number.isInteger(slot) && slot >= 0 && slot <= BATTLE_CAPACITY, '请选择有效的排表席位')
+        requireValue(Number.isInteger(slot) && slot >= 0 && slot <= BATTLE_CAPACITY, '请选择有效的排表席位')
         requireValue((event.lineupRevision || 0) === rosterRevision, '排表已更新，请刷新后重试')
         const entries = await repo.list('enrollments', { eventId: event._id, active: true })
         requireValue(entries.some(item => item._id === entry._id && (item.revision || 0) === revision), '报名已变更，请刷新')
-        return saveRosterMove(event, battleLineup(event, entries), entry, slot)
+        return saveRosterMove(event, eventLineup(event, entries), entry, slot)
       }
       case 'rosterPresets':
         admin()
@@ -462,7 +457,6 @@ function createGuild(repo, options = {}) {
       case 'submitRoster': {
         admin()
         const event = await getEvent(payload.id)
-        const isBattle = event.type === '帮战'
         requireValue(payload.format === ROSTER_EXPORT && payload.eventId === event._id &&
           Array.isArray(payload.players), '排表码无效或属于另一场活动')
         const entries = await repo.list('enrollments', { eventId: event._id, active: true })
@@ -473,25 +467,30 @@ function createGuild(repo, options = {}) {
         const seen = new Set()
         const occupied = new Set()
         const lineup = []
+        const legacyTeams = []
         const lineupBranches = []
         for (const item of payload.players) {
           const entry = item && byKey.get(item.key)
           requireValue(entry && !seen.has(item.key) && item.revision === (entry.revision || 0), '报名名单已变更，请重新复制名单')
           seen.add(item.key)
-          if (isBattle) requireValue(Number.isInteger(item.slot) && item.slot >= 0 && item.slot <= BATTLE_CAPACITY &&
-            (!item.slot || !occupied.has(item.slot)), '排表存在无效或重复席位')
-          else requireValue(Number.isInteger(item.team) && item.team >= 0 && item.team < ROSTER_TEAMS.length, '队伍无效')
           const member = { participant: entry.userId, revision: item.revision }
           const original = entry.branch || ''
           const branch = item.branch === undefined ? original : item.branch
           requireValue(branch === '' || JOB_BRANCHES[entry.job]?.includes(branch), '请选择有效的职业分支')
           if (branch !== original) lineupBranches.push({ ...member, original, branch })
-          if (isBattle && item.slot) {
+          if (event.type === '约战' && item.team > 0 && !item.slot) {
+            requireValue(Number.isInteger(item.team) && item.team < ROSTER_TEAMS.length, '队伍无效')
+            legacyTeams.push({ ...member, team: item.team })
+            continue
+          }
+          requireValue(Number.isInteger(item.slot) && item.slot >= 0 && item.slot <= BATTLE_CAPACITY &&
+            (!item.slot || !occupied.has(item.slot)), '排表存在无效或重复席位')
+          if (item.slot) {
             occupied.add(item.slot)
             lineup.push({ ...member, slot: item.slot })
           }
-          if (!isBattle && item.team) lineup.push({ ...member, team: item.team })
         }
+        placeLegacyTeams(legacyTeams, lineup)
         if (presets.length || deleted.length) await updateSharedPresets(presets, deleted)
         const updated = await repo.change('events', { _id: event._id }, {
           lineup, lineupBranches, lineupRevision: event.lineupRevision ? event.lineupRevision + 1 : 1
@@ -505,15 +504,14 @@ function createGuild(repo, options = {}) {
       case 'importRoster': {
         admin()
         const event = await getEvent(payload.id)
-        requireValue(event.type === '帮战', '仅帮战支持阵容预设和电脑排表')
         const version = event.lineupRevision || 0
         if (action !== 'exportRoster') requireValue(version === payload.rosterRevision, '排表已更新，请刷新后重试')
         const entries = await repo.list('enrollments', { eventId: event._id, active: true })
-        const lineup = battleLineup(event, entries)
+        const lineup = eventLineup(event, entries)
         if (action === 'exportRoster') {
           const slots = new Map(lineup.map(item => [item.participant, item.slot]))
           const branches = new Map((event.lineupBranches || []).map(item => [item.participant, item]))
-          return { format: ROSTER_EXPORT, eventId: event._id, title: event.title, rosterRevision: version,
+          return { format: ROSTER_EXPORT, eventId: event._id, title: event.title, eventType: event.type, rosterRevision: version,
             presets: await sharedPresets(await find('admins', PRESET_LIBRARY)),
             players: entries.map(entry => ({
               key: rosterKey(entry), revision: entry.revision || 0, name: entry.name, job: entry.job,
@@ -581,7 +579,7 @@ function createGuild(repo, options = {}) {
       case 'submitRecording': {
         member()
         const event = await getEvent(payload.id)
-        requireValue(event.type === '帮战' && event.startsAt <= now(), '帮战开始后可以提交录屏')
+        requireValue(event.startsAt <= now(), '活动开始后可以提交录屏')
         const entry = await enrollmentFor(id, event)
         requireValue(entry, '仅已报名的帮众可提交')
         const link = clean(payload.link)
@@ -609,7 +607,7 @@ function createGuild(repo, options = {}) {
         const entries = (await repo.list('enrollments', { userId: id, active: true }))
           .filter(item => item.link).sort((a, b) => b.submittedAt - a.submittedAt)
         const items = await Promise.all(entries.map(async ({ _id, eventId, job, link, note, grade }) => (
-          { _id, eventId, job, link, note, grade, title: (await find('events', eventId))?.title || '帮战录屏' }
+          { _id, eventId, job, link, note, grade, title: (await find('events', eventId))?.title || '活动录屏' }
         )))
         return { grade: items.find(item => item.grade)?.grade || '', items }
       }

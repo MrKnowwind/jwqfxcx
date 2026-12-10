@@ -135,7 +135,7 @@ test('a reviewed member can switch leave to registration and a manager can publi
   const code = roster.rosterCode()
   code.presets = [
     { name: '防守预设', seats: [{ slot: 60, job: player.job, branch: player.branch }] },
-    { name: '约战预设', seats: [{ slot: 7, job: player.job, branch: player.branch }] }
+    { name: '约战预设', seats: [{ slot: 60, job: player.job, branch: player.branch }] }
   ]
   global.wx.getClipboardData = ({ success }) => success({ data: encode(code) })
   roster.pasteDesktop()
@@ -148,10 +148,11 @@ test('a reviewed member can switch leave to registration and a manager can publi
   roster.onLoad({ id: practiceId })
   await roster.onShow()
   await roster.applyPreset({ currentTarget: { dataset: { name: '约战预设' } } })
-  assert.equal(roster.data.participants[0].team, 2)
-  assert.equal((await api.call('event', { id: practiceId })).participants[0].team, 0)
+  assert.equal(roster.data.participants[0].slot, 60)
+  assert.equal((await api.call('event', { id: practiceId })).participants[0].slot, 0)
+  assert.equal(require('../miniprogram/services/roster-code').decode(encode(roster.rosterCode())).eventType, '约战')
   await roster.submitRoster()
-  assert.equal((await api.call('event', { id: practiceId })).participants[0].team, 2)
+  assert.equal((await api.call('event', { id: practiceId })).participants[0].slot, 60)
   await roster.deletePreset({ currentTarget: { dataset: { name: '防守预设' } } })
   assert.equal((await api.call('rosterPresets')).length, 2)
   await roster.submitRoster()

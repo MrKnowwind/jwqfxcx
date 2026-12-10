@@ -8,8 +8,7 @@ const rosterCodec = require('../../services/roster-code')
 
 Page({
   ...drag,
-  data: { participants: [], teams: ROSTER_TEAMS, filters: ['全部队伍', ...ROSTER_TEAMS],
-    filterIndex: 0, groups: [], jobIcons: JOB_ICONS, jobBranches: JOB_BRANCHES, loading: true,
+  data: { participants: [], jobIcons: JOB_ICONS, jobBranches: JOB_BRANCHES, loading: true,
     candidateFilters: ['全部职业', ...JOBS], jobFilter: 0, divisionIndex: 0,
     capacity: BATTLE_CAPACITY, squadSize: SQUAD_SIZE, candidatesOpen: true,
     dragTarget: -1, dragDivision: -1, presets: [], deletedPresets: [], transferMode: 'out', rosterWebUrl: ROSTER_WEB_URL },
@@ -34,24 +33,12 @@ Page({
       const presets = await api.call('rosterPresets', { full: true })
       this.savedPresets = new Map(presets.map(item => [item.name, JSON.stringify(item.seats)]))
       this.setPresets(presets)
-      if (event.type === '帮战') this.updateBoard()
-      else this.updateGroups()
+      this.updateBoard()
     } catch (error) {
       this.setData({ error: errorMessage(error) })
     } finally {
       this.setData({ loading: false })
     }
-  },
-  filter(event) {
-    this.setData({ filterIndex: Number(event.detail.value) })
-    this.updateGroups()
-  },
-  updateGroups() {
-    const { participants, filterIndex } = this.data
-    const groups = ROSTER_TEAMS.map((name, team) => ({
-      name, team, members: participants.filter(item => item.team === team)
-    })).filter(group => filterIndex ? group.team === filterIndex - 1 : group.members.length)
-    this.setData({ groups, assigned: participants.filter(player => player.team > 0).length })
   },
   updateBoard() {
     const { participants, selectedId, divisionIndex, jobFilter } = this.data
@@ -144,8 +131,7 @@ Page({
       const { confirm } = await wx.showModal({ title: '覆盖同名预设', content: name })
       if (!confirm) return
     }
-    const lineup = this.data.event.type === '帮战' ? this.data.participants : this.practiceSeats()
-    const seats = lineup.filter(item => item.slot).map(({ slot, job, branch }) => ({ slot, job, branch }))
+    const seats = this.data.participants.filter(item => item.slot).map(({ slot, job, branch }) => ({ slot, job, branch }))
     try {
       this.setPresets(validatePresets([...this.data.presets.filter(item => item.name !== name), { name, seats }]),
         this.data.deletedPresets.filter(item => item !== name))
@@ -153,34 +139,22 @@ Page({
       toast('预设已加入草稿')
     } catch (error) { toast(errorMessage(error)) }
   },
-  practiceSeats() {
-    const counts = new Map()
-    return this.data.participants.map(player => {
-      if (!player.team) return player
-      const count = (counts.get(player.team) || 0) + 1
-      counts.set(player.team, count)
-      return { ...player, slot: count <= SQUAD_SIZE ? (player.team - 1) * SQUAD_SIZE + count : 0 }
-    })
-  },
   async applyPreset(event) {
     const preset = this.data.presets.find(item => item.name === event.currentTarget.dataset.name)
     if (!preset || this.data.busy) return
-    const isBattle = this.data.event.type === '帮战'
-    const participants = isBattle ? this.data.participants.slice() : this.practiceSeats()
+    const participants = this.data.participants.slice()
     const seats = preset.seats.slice().sort((a, b) => Number(Boolean(b.branch)) - Number(Boolean(a.branch)) || a.slot - b.slot)
     let filled = 0
     for (const { slot, job, branch } of seats) {
-      const team = Math.ceil(slot / SQUAD_SIZE)
-      if ((!isBattle && team >= ROSTER_TEAMS.length) || participants.some(player => player.slot === slot)) continue
-      const index = participants.findIndex(player => !player.team && player.job === job && (!branch || player.branch === branch))
+      if (participants.some(player => player.slot === slot)) continue
+      const index = participants.findIndex(player => !player.slot && player.job === job && (!branch || player.branch === branch))
       if (index < 0) continue
-      participants[index] = isBattle ? this.withSlot(participants[index], slot) : { ...participants[index], slot, team }
+      participants[index] = this.withSlot(participants[index], slot)
       filled++
     }
     if (filled) {
       this.setData({ participants, selectedId: '', dirty: true })
-      if (isBattle) this.updateBoard()
-      else this.updateGroups()
+      this.updateBoard()
       this.closeTools()
     }
     toast('已填入 ' + filled + ' 人')
@@ -197,8 +171,8 @@ Page({
   copyDesktopUrl() { if (this.data.rosterWebUrl) wx.setClipboardData({ data: this.data.rosterWebUrl }) },
   rosterCode() {
     const { event, rosterRevision, participants, presets, deletedPresets } = this.data
-    return { format: 'jwqf-roster-v1', eventId: this.id, title: event.title, rosterRevision, presets, deletedPresets,
-      players: participants.map(({ key, name, job, branch, revision, slot, team }) => ({ key, name, job, branch, revision, slot, team })) }
+    return { format: 'jwqf-roster-v1', eventId: this.id, title: event.title, eventType: event.type, rosterRevision, presets, deletedPresets,
+      players: participants.map(({ key, name, job, branch, revision, slot }) => ({ key, name, job, branch, revision, slot })) }
   },
   exportDesktop() {
     wx.setClipboardData({ data: rosterCodec.encode(this.rosterCode()) })
@@ -218,7 +192,7 @@ Page({
     try { plan = rosterCodec.decode(code) }
     catch { return this.setData({ transferError: '排表码无效，请从电脑端重新复制。' }) }
     if (plan?.eventId !== this.id || !['jwqf-roster-v1', 'jwqf-roster-plan-v1'].includes(plan.format)) {
-      return this.setData({ transferError: '请使用当前帮战的排表码。' })
+      return this.setData({ transferError: '请使用当前活动的排表码。' })
     }
     try {
       const rows = plan.format === 'jwqf-roster-v1' ? plan.players : plan.assignments
@@ -269,13 +243,5 @@ Page({
     if (!branch || selected.branch === branch || this.data.busy) return
     this.setData({ participants: this.data.participants.map(item => item.userId === selected.userId ? { ...item, branch } : item), dirty: true })
     this.updateBoard()
-  },
-  async assign(event) {
-    const { participant } = event.currentTarget.dataset
-    const team = Number(event.detail.value)
-    if (this.data.busy || this.data.participants.find(item => item.userId === participant)?.team === team) return
-    const participants = this.data.participants.map(item => item.userId === participant ? { ...item, team } : item)
-    this.setData({ participants, dirty: true })
-    this.updateGroups()
   }
 })

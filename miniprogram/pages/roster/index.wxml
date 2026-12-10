@@ -20,20 +20,15 @@
         </view>
         <view class="roster-stats">
           <view class="roster-stat"><text class="stat-number">{{participants.length}}</text><text class="muted">已报名</text></view>
-          <view class="roster-stat"><text class="stat-number">{{assigned}}<text wx:if="{{event.type === '帮战'}}" class="muted"> / {{capacity}}</text></text><text class="muted">已编队</text></view>
+          <view class="roster-stat"><text class="stat-number">{{assigned}}<text class="muted"> / {{capacity}}</text></text><text class="muted">已编队</text></view>
           <view class="roster-stat"><text class="stat-number">{{onLeave}}</text><text class="muted">已请假</text></view>
         </view>
       </view>
       <view class="roster-tools">
         <button class="outline roster-tool" hover-class="pressed" data-panel="presets" bindtap="openTools">阵容预设 <text class="badge" wx:if="{{presets.length}}">{{presets.length}}</text></button>
-        <button wx:if="{{event.type === '帮战'}}" class="outline roster-tool" hover-class="pressed" data-panel="desktop" bindtap="openTools">电脑排表</button>
+        <button class="outline roster-tool" hover-class="pressed" data-panel="desktop" bindtap="openTools">电脑排表</button>
       </view>
-      <view wx:if="{{!participants.length && event.type !== '帮战'}}" class="card state">
-        <image class="state-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
-        <view class="section-title">暂无报名成员</view>
-        <view class="muted">帮众报名后即可为其分队。</view>
-      </view>
-      <block wx:elif="{{event.type === '帮战'}}">
+      <block>
         <view class="card selection" wx:if="{{selected}}">
           <view class="head">
             <view class="grow">
@@ -102,27 +97,6 @@
           </view>
         </view>
       </block>
-      <block wx:else>
-        <view class="card compact roster-filter">
-          <picker mode="selector" range="{{filters}}" value="{{filterIndex}}" bindchange="filter" aria-label="筛选队伍">
-            <view class="select">{{filters[filterIndex]}}<view class="chevron down"></view></view>
-          </picker>
-        </view>
-        <view wx:for="{{groups}}" wx:for-item="group" wx:key="team" class="card">
-          <view class="head"><view class="section-title">{{group.name}}</view><text class="badge">{{group.members.length}} 位</text></view>
-          <view wx:if="{{!group.members.length}}" class="muted roster-member">这支队伍暂无成员。</view>
-          <view wx:for="{{group.members}}" wx:for-item="player" wx:key="_id" class="row roster-member">
-            <image class="job-icon" src="/assets/job-{{jobIcons[player.job]}}.png" mode="aspectFit" aria-hidden="true" />
-            <view class="grow">
-              <view class="label wrap">{{player.name}}</view>
-              <view class="muted">{{player.job}}{{player.branch ? ' · ' + player.branch : ''}}{{player.position ? ' · ' + player.position : ''}}</view>
-            </view>
-            <picker class="move-team" mode="selector" range="{{teams}}" value="{{player.team}}" disabled="{{busy}}" data-participant="{{player.userId}}" data-revision="{{player.revision}}" aria-label="为 {{player.name}} 分队" bindchange="assign">
-              <view class="outline row action-team">{{player.team ? '换队' : '分队'}}<view class="chevron down"></view></view>
-            </picker>
-          </view>
-        </view>
-      </block>
     </block>
   </view>
   <view wx:if="{{dirty && !dragPlayer && !toolPanel}}" class="roster-submit">
@@ -138,7 +112,7 @@
         <view class="section-title">阵容预设</view>
         <button class="plain sheet-close" hover-class="pressed" bindtap="closeTools">关闭</button>
       </view>
-      <view class="muted sheet-description">{{event.type === '约战' ? '帮会共享。约战按前四支小队补空位。' : '帮会共享。套用时按职业和分支补空位。'}}</view>
+      <view class="muted sheet-description">帮会共享。套用时按职业和分支补空位。</view>
       <scroll-view wx:if="{{presets.length}}" scroll-y enhanced class="preset-list" style="height: {{presets.length > 4 ? 432 : presets.length * 108}}rpx;">
         <view wx:for="{{presets}}" wx:key="name" class="head preset-row">
           <view class="grow">

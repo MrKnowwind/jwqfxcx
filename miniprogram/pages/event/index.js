@@ -24,10 +24,10 @@ Page({
       const job = enrollment?.job || (jobs.includes(this.data.job) ? this.data.job : jobs[0])
       const branches = JOB_BRANCHES[job] || []
       const branch = enrollment?.branch || (job === this.data.job && branches.includes(this.data.branch) ? this.data.branch : '')
-      const participants = event.type === '帮战' ? details.participants.slice().sort((a, b) =>
-        (a.slot || Infinity) - (b.slot || Infinity)) : details.participants
+      const participants = details.participants.slice().sort((a, b) =>
+        (a.slot || Infinity) - (b.slot || Infinity))
       this.setData({ ...details, participants, jobs, job, branches, branch, started, when: formatDate(event.startsAt),
-        canSubmit: Boolean(enrollment) && started && event.type === '帮战',
+        canSubmit: Boolean(enrollment) && started,
         attendanceMode: leave ? 'leave' : 'enroll', reason: leave?.reason || '',
         link: enrollment?.link || '', note: enrollment?.note || ''
       })

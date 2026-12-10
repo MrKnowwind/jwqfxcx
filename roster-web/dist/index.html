@@ -4,21 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>剑舞秋枫 · 电脑排表</title>
-  <link rel="stylesheet" href="./roster.css">
-  <script defer src="./roster-code.js"></script>
-  <script defer src="./roster.js"></script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./roster.css?v=2">
+  <script defer src="./roster-code.js?v=2"></script>
+  <script defer src="./roster.js?v=2"></script>
 </head>
 <body>
   <header class="top">
     <div class="brand"><img src="./guild-logo.png" width="40" height="40" alt=""><div><strong>剑舞秋枫</strong><span>仲夏绮梦</span></div></div>
     <div class="toolbar">
+      <button type="button" id="theme-toggle" aria-label="黑夜模式" aria-pressed="true">切换白天</button>
       <button type="button" id="open-import">导入排表码</button>
       <button type="button" class="primary" id="open-export" disabled>复制排表码</button>
     </div>
   </header>
   <main>
     <section class="banner">
-      <div><h1>帮战排表</h1><p id="event-title">导入小程序中的帮战名单开始排表。</p></div>
+      <div><h1 id="roster-heading">活动排表</h1><p id="event-title">导入小程序中的活动名单开始排表。</p></div>
       <div class="counts"><div><strong id="registered-count">0</strong><span>已报名</span></div><div><strong id="assigned-count">0 / 60</strong><span>已编队</span></div></div>
     </section>
     <p id="status" role="status" class="status"></p>
@@ -50,7 +52,7 @@
   </main>
   <dialog id="import-dialog">
     <form>
-      <div class="panel-title"><h2>导入帮战名单</h2><button type="button" data-close="import-dialog">取消</button></div>
+      <div class="panel-title"><h2>导入活动名单</h2><button type="button" data-close="import-dialog">取消</button></div>
       <label for="import-text">粘贴小程序「电脑排表」复制的名单</label>
       <textarea id="import-text" spellcheck="false" rows="8"></textarea>
       <p class="error" id="import-error" role="alert"></p>

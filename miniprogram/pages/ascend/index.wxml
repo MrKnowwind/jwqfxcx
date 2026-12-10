@@ -14,7 +14,7 @@
       <view wx:if="{{!items.length}}" class="card state">
         <image class="state-art" src="/assets/pig-recording.png" mode="aspectFit" aria-hidden="true" />
         <view class="section-title">还没有提交录屏</view>
-        <view class="muted">报名并开战后，可在帮战详情中提交录屏。</view>
+        <view class="muted">报名并开战后，可在活动详情中提交录屏。</view>
       </view>
       <view wx:for="{{items}}" wx:key="_id" class="card">
         <view class="head"><view class="label wrap">{{item.title}}</view><text class="badge">{{item.grade || '未评级'}}</text></view>
