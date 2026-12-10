@@ -12,7 +12,7 @@ Page({
     filterIndex: 0, groups: [], jobIcons: JOB_ICONS, jobBranches: JOB_BRANCHES, loading: true,
     candidateFilters: ['全部职业', ...JOBS], jobFilter: 0, divisionIndex: 0,
     capacity: BATTLE_CAPACITY, squadSize: SQUAD_SIZE, candidatesOpen: true,
-    dragTarget: -1, dragDivision: -1, presets: [], deletedPresets: [], rosterWebUrl: ROSTER_WEB_URL },
+    dragTarget: -1, dragDivision: -1, presets: [], deletedPresets: [], transferMode: 'out', rosterWebUrl: ROSTER_WEB_URL },
   onLoad(query) { this.id = query.id },
   onShow() {
     applyTheme(this)
@@ -31,10 +31,10 @@ Page({
         event, participants, onLeave: leaves.length, rosterRevision, error: '',
         assigned: participants.filter(item => item.team > 0).length
       })
-      if (event.type === '帮战') {
-        this.setPresets(await api.call('rosterPresets', { full: true }))
-        this.updateBoard()
-      }
+      const presets = await api.call('rosterPresets', { full: true })
+      this.savedPresets = new Map(presets.map(item => [item.name, JSON.stringify(item.seats)]))
+      this.setPresets(presets)
+      if (event.type === '帮战') this.updateBoard()
       else this.updateGroups()
     } catch (error) {
       this.setData({ error: errorMessage(error) })
@@ -51,7 +51,7 @@ Page({
     const groups = ROSTER_TEAMS.map((name, team) => ({
       name, team, members: participants.filter(item => item.team === team)
     })).filter(group => filterIndex ? group.team === filterIndex - 1 : group.members.length)
-    this.setData({ groups })
+    this.setData({ groups, assigned: participants.filter(player => player.team > 0).length })
   },
   updateBoard() {
     const { participants, selectedId, divisionIndex, jobFilter } = this.data
@@ -131,6 +131,7 @@ Page({
     this.setData({ toolPanel: event.currentTarget.dataset.panel, transferError: '' })
   },
   closeTools() { this.setData({ toolPanel: '' }) },
+  switchTransfer(event) { this.setData({ transferMode: event.currentTarget.dataset.mode, transferError: '' }) },
   setPresets(presets, deletedPresets = []) {
     this.setData({ presets, deletedPresets })
   },
@@ -143,7 +144,8 @@ Page({
       const { confirm } = await wx.showModal({ title: '覆盖同名预设', content: name })
       if (!confirm) return
     }
-    const seats = this.data.participants.filter(item => item.slot).map(({ slot, job, branch }) => ({ slot, job, branch }))
+    const lineup = this.data.event.type === '帮战' ? this.data.participants : this.practiceSeats()
+    const seats = lineup.filter(item => item.slot).map(({ slot, job, branch }) => ({ slot, job, branch }))
     try {
       this.setPresets(validatePresets([...this.data.presets.filter(item => item.name !== name), { name, seats }]),
         this.data.deletedPresets.filter(item => item !== name))
@@ -151,22 +153,34 @@ Page({
       toast('预设已加入草稿')
     } catch (error) { toast(errorMessage(error)) }
   },
+  practiceSeats() {
+    const counts = new Map()
+    return this.data.participants.map(player => {
+      if (!player.team) return player
+      const count = (counts.get(player.team) || 0) + 1
+      counts.set(player.team, count)
+      return { ...player, slot: count <= SQUAD_SIZE ? (player.team - 1) * SQUAD_SIZE + count : 0 }
+    })
+  },
   async applyPreset(event) {
     const preset = this.data.presets.find(item => item.name === event.currentTarget.dataset.name)
     if (!preset || this.data.busy) return
-    const participants = this.data.participants.slice()
+    const isBattle = this.data.event.type === '帮战'
+    const participants = isBattle ? this.data.participants.slice() : this.practiceSeats()
     const seats = preset.seats.slice().sort((a, b) => Number(Boolean(b.branch)) - Number(Boolean(a.branch)) || a.slot - b.slot)
     let filled = 0
     for (const { slot, job, branch } of seats) {
-      if (participants.some(player => player.slot === slot)) continue
-      const index = participants.findIndex(player => !player.slot && player.job === job && (!branch || player.branch === branch))
+      const team = Math.ceil(slot / SQUAD_SIZE)
+      if ((!isBattle && team >= ROSTER_TEAMS.length) || participants.some(player => player.slot === slot)) continue
+      const index = participants.findIndex(player => !player.team && player.job === job && (!branch || player.branch === branch))
       if (index < 0) continue
-      participants[index] = this.withSlot(participants[index], slot)
+      participants[index] = isBattle ? this.withSlot(participants[index], slot) : { ...participants[index], slot, team }
       filled++
     }
     if (filled) {
       this.setData({ participants, selectedId: '', dirty: true })
-      this.updateBoard()
+      if (isBattle) this.updateBoard()
+      else this.updateGroups()
       this.closeTools()
     }
     toast('已填入 ' + filled + ' 人')
@@ -184,7 +198,7 @@ Page({
   rosterCode() {
     const { event, rosterRevision, participants, presets, deletedPresets } = this.data
     return { format: 'jwqf-roster-v1', eventId: this.id, title: event.title, rosterRevision, presets, deletedPresets,
-      players: participants.map(({ key, name, job, branch, revision, slot }) => ({ key, name, job, branch, revision, slot })) }
+      players: participants.map(({ key, name, job, branch, revision, slot, team }) => ({ key, name, job, branch, revision, slot, team })) }
   },
   exportDesktop() {
     wx.setClipboardData({ data: rosterCodec.encode(this.rosterCode()) })
@@ -239,7 +253,9 @@ Page({
     if (!this.data.dirty || this.data.busy) return
     this.setData({ busy: true })
     try {
-      await api.call('submitRoster', { ...this.rosterCode(), id: this.id })
+      const code = this.rosterCode()
+      const updates = code.presets.filter(item => this.savedPresets?.get(item.name) !== JSON.stringify(item.seats))
+      await api.call('submitRoster', { ...code, id: this.id, presets: updates })
       this.setData({ dirty: false, selectedId: '' })
       await this.load()
       if (!this.data.error) toast('排表已提交', 'success')
@@ -255,23 +271,11 @@ Page({
     this.updateBoard()
   },
   async assign(event) {
-    const { participant, revision } = event.currentTarget.dataset
-    await this.saveChange('assignTeam', { participant, revision: Number(revision), team: Number(event.detail.value) }, '分队已保存')
-  },
-  async saveChange(action, payload, message, clearSelection = false) {
-    if (this.data.busy) return
-    this.setData({ busy: true })
-    try {
-      const result = await api.call(action, { id: this.id, ...payload })
-      if (clearSelection) this.setData({ selectedId: '' })
-      await this.load()
-      if (!this.data.error) toast(typeof message === 'function' ? message(result) : message, 'success')
-      return true
-    } catch (error) {
-      toast(errorMessage(error))
-      await this.load()
-    } finally {
-      this.setData({ busy: false })
-    }
+    const { participant } = event.currentTarget.dataset
+    const team = Number(event.detail.value)
+    if (this.data.busy || this.data.participants.find(item => item.userId === participant)?.team === team) return
+    const participants = this.data.participants.map(item => item.userId === participant ? { ...item, team } : item)
+    this.setData({ participants, dirty: true })
+    this.updateGroups()
   }
 })

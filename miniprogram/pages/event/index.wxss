@@ -1,4 +1,10 @@
-.event-title { margin: 14rpx 0 8rpx; }
+.event-summary { background: linear-gradient(130deg, var(--chip), var(--panel) 72%); padding: 28rpx; }
+.event-title { margin: 18rpx 0 10rpx; font-size: 44rpx; }
+.event-state { color: var(--accent); font-size: 26rpx; font-weight: 600; }
+.event-state.closed { color: var(--muted); }
+.event-tabs, .list-tabs { gap: 16rpx; }
+.event-tabs .option, .list-tabs .option { flex: 1; width: 0; min-width: 0; margin: 0; }
+.event-roster-button { flex: 0 0 auto; width: auto; margin: 0; }
 .description { border-top: 1px solid var(--line); margin-top: 20rpx; padding-top: 18rpx; white-space: pre-wrap; }
 .participant-row { padding: 18rpx 0 0; }
 .participant-row + .participant-row { margin-top: 16rpx; border-top: 1px solid var(--line); }

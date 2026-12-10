@@ -6,8 +6,8 @@
     </view>
     <view wx:elif="{{loading}}" class="card muted">正在读取活动…</view>
     <block wx:elif="{{event}}">
-      <view class="card">
-        <view class="head"><text class="badge">{{event.type}}</text><text class="muted">{{started ? '已截止报名' : '报名中'}}</text></view>
+      <view class="card event-summary">
+        <view class="head"><text class="badge">{{event.type}}</text><text class="event-state {{started ? 'closed' : ''}}">{{started ? '已截止报名' : '报名中'}}</text></view>
         <view class="title event-title wrap">{{event.title}}</view>
         <view class="muted">{{when}}（北京时间）</view>
         <view wx:if="{{!started}}" class="muted">报名和请假于活动开始时截止</view>
@@ -19,7 +19,7 @@
           <text class="badge">{{enrollment ? '已报名' : leave ? '已请假' : '待选择'}}</text>
         </view>
         <block wx:if="{{jobs.length}}">
-          <view class="row">
+          <view class="row event-tabs">
             <button class="outline option grow {{attendanceMode === 'enroll' ? 'selected' : ''}}" data-mode="enroll" hover-class="pressed" disabled="{{!!busy}}" bindtap="switchAttendance">报名</button>
             <button class="outline option grow {{attendanceMode === 'leave' ? 'selected' : ''}}" data-mode="leave" hover-class="pressed" disabled="{{!!busy}}" bindtap="switchAttendance">请假</button>
           </view>
@@ -65,7 +65,7 @@
         <button class="button" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'submitRecording'}}" bindtap="submit">{{enrollment.link ? '更新录屏' : '提交录屏'}}</button>
       </view>
       <view class="card">
-        <view class="head"><view class="section-title">活动名单</view><button wx:if="{{managerial}}" class="outline" hover-class="pressed" bindtap="roster">排表</button></view>
+        <view class="head"><view class="section-title">活动名单</view><button wx:if="{{managerial}}" class="outline event-roster-button" hover-class="pressed" bindtap="roster">排表</button></view>
         <view class="row list-tabs">
           <button class="outline option grow {{listMode === 'registered' ? 'selected' : ''}}" data-mode="registered" hover-class="pressed" bindtap="switchList">报名 {{participants.length}}</button>
           <button class="outline option grow {{listMode === 'leave' ? 'selected' : ''}}" data-mode="leave" hover-class="pressed" bindtap="switchList">请假 {{leaves.length}}</button>

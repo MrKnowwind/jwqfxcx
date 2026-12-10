@@ -10,6 +10,7 @@ const jobColors = new Map([
   ['鸿音', '#ccad56'], ['潮光', '#70aede'], ['沧澜', '#8883db']
 ])
 const seatCount = 60
+const presetLimit = 48
 const branches = { 素问: ['奶', '攻'], 鸿音: ['奶', '攻'], 铁衣: ['御', '攻'], 沧澜: ['御', '攻'] }
 const byId = id => document.getElementById(id)
 const exportButton = byId('open-export')
@@ -46,7 +47,7 @@ function parseRoster(input) {
   if (!Array.isArray(data.deletedPresets) || data.deletedPresets.some(name =>
     typeof name !== 'string' || !name || name.length > 20 || name.trim() !== name)) throw new Error('排表码包含无效的预设名称。')
   const names = new Set()
-  if (!Array.isArray(data.presets) || data.presets.length > 12 || data.presets.some(preset => {
+  if (!Array.isArray(data.presets) || data.presets.length > presetLimit || data.presets.some(preset => {
     if (!preset?.name || typeof preset.name !== 'string' || preset.name.length > 20 ||
         names.has(preset.name) || !Array.isArray(preset.seats) || !preset.seats.length) return true
     names.add(preset.name)
@@ -152,8 +153,8 @@ byId('preset-form').addEventListener('submit', event => {
   }
   const existing = roster.presets.find(preset => preset.name === name)
   if (existing && !window.confirm('覆盖同名阵容预设？')) return
-  if (!existing && roster.presets.length >= 12) {
-    status.textContent = '最多保存 12 个阵容预设。'
+  if (!existing && roster.presets.length >= presetLimit) {
+    status.textContent = '最多保存 ' + presetLimit + ' 个阵容预设。'
     return
   }
   roster.presets = [...roster.presets.filter(preset => preset !== existing), { name, seats }]

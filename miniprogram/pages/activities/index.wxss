@@ -1,4 +1,6 @@
 .list-title { margin: 24rpx 2rpx 16rpx; }
-.publish-button { width: 94rpx; min-height: 94rpx; font-size: 48rpx; font-weight: 400; flex-shrink: 0; }
-.event-link { display: block; }
-.event-link .chevron { color: var(--accent); }
+.publish-button { width: 88rpx; min-height: 88rpx; font-size: 46rpx; font-weight: 400; flex-shrink: 0; margin: 0; padding: 0; }
+.event-link { display: block; padding: 22rpx 24rpx; }
+.event-kind { color: var(--accent); font-size: 24rpx; font-weight: 650; }
+.event-name { font-size: 34rpx; font-weight: 650; margin: 4rpx 0; line-height: 1.35; }
+.event-arrow { display: grid; place-items: center; flex-shrink: 0; width: 68rpx; height: 68rpx; border-radius: 50%; color: var(--accent); background: var(--field); }

@@ -1,9 +1,12 @@
 <template name="event-list">
   <navigator wx:for="{{events}}" wx:key="_id" class="card event-link" url="/pages/event/index?id={{item._id}}" hover-class="pressed">
-    <view class="row">
-      <image class="small-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
-      <view class="grow"><view class="label wrap">{{item.title}}</view><view class="muted">{{item.when}}</view></view>
-      <text class="badge">{{item.type}}</text><view class="chevron"></view>
+    <view class="head">
+      <view class="grow">
+        <text class="event-kind">{{item.type}}</text>
+        <view class="event-name wrap">{{item.title}}</view>
+        <view class="muted">{{item.when}}</view>
+      </view>
+      <view class="event-arrow"><view class="chevron"></view></view>
     </view>
   </navigator>
 </template>

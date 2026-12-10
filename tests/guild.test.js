@@ -117,6 +117,24 @@ test('legacy squad assignments fit up to six players per squad when opening the 
   assert.deepEqual(result.participants.map(item => item.slot), [7, 8, 9, 10, 11, 12, 0])
 })
 
+test('guild presets are shared by admins across battles and practice matches', async () => {
+  const guild = createGuild(createMemoryRepository({
+    admins: [{ _id: 'first', rosterPresets: [{ name: '旧阵容', seats: [{ slot: 1, job: '铁衣', branch: '御' }] }] }, { _id: 'second' }],
+    events: [{ _id: 'battle', type: '帮战' }, { _id: 'practice', type: '约战' }],
+    enrollments: [{ _id: 'player', userId: 'player', eventId: 'practice', active: true, name: '霜叶', job: '铁衣', branch: '御' }]
+  }))
+  assert.equal((await guild('second', 'rosterPresets', { full: true }))[0].name, '旧阵容')
+  await guild('second', 'submitRoster', {
+    id: 'practice', eventId: 'practice', format: 'jwqf-roster-v1',
+    players: [{ key: 'player', revision: 0, team: 2 }],
+    presets: [{ name: '练习阵容', seats: [{ slot: 7, job: '铁衣', branch: '御' }] }],
+    deletedPresets: ['旧阵容']
+  })
+  assert.equal((await guild('second', 'event', { id: 'practice' })).participants[0].team, 2)
+  assert.deepEqual((await guild('first', 'exportRoster', { id: 'battle' })).presets.map(item => item.name), ['练习阵容'])
+  await assert.rejects(guild('guest', 'rosterPresets'), /管理权限/)
+})
+
 test('only guild owners can appoint and remove admins without changing membership', async () => {
   const guild = createGuild(createMemoryRepository({
     admins: [{ _id: 'owner', role: 'owner' }, { _id: 'legacy-admin' }],

@@ -1,5 +1,5 @@
-.avatar-row { display: flex; align-items: center; gap: 22rpx; background: transparent; padding: 18rpx 0 24rpx; text-align: left; width: 100%; }
-.avatar-frame { display: flex; align-items: center; justify-content: center; width: 116rpx; height: 116rpx; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--chip); }
+.avatar-row { display: flex; align-items: center; gap: 22rpx; background: var(--field); padding: 16rpx 20rpx; margin: 18rpx 0 28rpx; border: 1px solid var(--line); border-radius: 18rpx; text-align: left; width: 100%; }
+.avatar-frame { display: flex; align-items: center; justify-content: center; width: 96rpx; height: 96rpx; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--chip); }
 .avatar-frame .pig { width: 86rpx; height: 86rpx; }
 .avatar-frame .photo { width: 100%; height: 100%; }
 .job-order { font-size: 22rpx; padding-left: 5rpx; }

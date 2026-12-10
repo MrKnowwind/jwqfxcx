@@ -1,17 +1,32 @@
+<page-meta page-style="{{toolPanel ? 'overflow: hidden;' : ''}}"></page-meta>
 <view class="screen {{dark ? 'dark' : ''}} {{dragPlayer ? 'dragging' : ''}}">
   <view wx:if="{{dragPlayer}}" class="drag-card job-{{jobIcons[dragPlayer.job]}}" style="left:{{dragX}}px;top:{{dragY}}px;">
     <image class="job-icon" src="/assets/job-{{jobIcons[dragPlayer.job]}}.png" mode="aspectFit" aria-hidden="true" />
     <text>{{dragPlayer.name}}</text>
   </view>
-  <view class="body">
+  <view class="body {{dirty ? 'with-submit' : ''}}">
     <view wx:if="{{error}}" class="card">
       <view class="error" role="alert">{{error}}</view><button class="outline" hover-class="pressed" bindtap="load">重试</button>
     </view>
     <view wx:elif="{{loading}}" class="card muted">正在读取报名名单…</view>
     <block wx:else>
-      <view class="page-intro">
-        <view class="title wrap">{{event.title}}</view>
-        <view class="muted">已报名 {{participants.length}} · 已编队 {{assigned}}{{event.type === '帮战' ? ' / ' + capacity : ''}} · 已请假 {{onLeave}}</view>
+      <view class="roster-overview">
+        <view class="roster-banner">
+          <image class="roster-landscape" src="/assets/autumn-hero.jpg" mode="aspectFill" aria-hidden="true" />
+          <view class="head roster-heading">
+            <view class="title wrap grow">{{event.title}}</view>
+            <text class="roster-type">{{event.type}}</text>
+          </view>
+        </view>
+        <view class="roster-stats">
+          <view class="roster-stat"><text class="stat-number">{{participants.length}}</text><text class="muted">已报名</text></view>
+          <view class="roster-stat"><text class="stat-number">{{assigned}}<text wx:if="{{event.type === '帮战'}}" class="muted"> / {{capacity}}</text></text><text class="muted">已编队</text></view>
+          <view class="roster-stat"><text class="stat-number">{{onLeave}}</text><text class="muted">已请假</text></view>
+        </view>
+      </view>
+      <view class="roster-tools">
+        <button class="outline roster-tool" hover-class="pressed" data-panel="presets" bindtap="openTools">阵容预设 <text class="badge" wx:if="{{presets.length}}">{{presets.length}}</text></button>
+        <button wx:if="{{event.type === '帮战'}}" class="outline roster-tool" hover-class="pressed" data-panel="desktop" bindtap="openTools">电脑排表</button>
       </view>
       <view wx:if="{{!participants.length && event.type !== '帮战'}}" class="card state">
         <image class="state-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
@@ -19,14 +34,6 @@
         <view class="muted">帮众报名后即可为其分队。</view>
       </view>
       <block wx:elif="{{event.type === '帮战'}}">
-        <view class="card head roster-submit">
-          <text class="muted">{{dirty ? '草稿未提交' : '当前排表已同步'}}</text>
-          <button class="button" disabled="{{!dirty || busy}}" bindtap="submitRoster">提交排表</button>
-        </view>
-        <view class="options roster-tools">
-          <view class="option-cell"><button class="outline option" hover-class="pressed" data-panel="presets" bindtap="openTools">阵容预设 <text class="badge" wx:if="{{presets.length}}">{{presets.length}}</text></button></view>
-          <view class="option-cell"><button class="outline option" hover-class="pressed" data-panel="desktop" bindtap="openTools">电脑排表</button></view>
-        </view>
         <view class="card selection" wx:if="{{selected}}">
           <view class="head">
             <view class="grow">
@@ -71,12 +78,10 @@
           </block>
         </view>
 
-        <view class="options three division-tabs">
-          <view wx:for="{{divisions}}" wx:key="name" class="option-cell">
-            <button class="outline option division-tab drop-zone {{divisionIndex === index ? 'selected' : ''}} {{dragDivision === index ? 'drop-target' : ''}}" hover-class="pressed" data-division="{{index}}" data-index="{{index}}" bindtap="switchDivision" aria-pressed="{{divisionIndex === index}}">
+        <view class="division-tabs">
+            <view wx:for="{{divisions}}" wx:key="name" class="division-tab drop-zone {{divisionIndex === index ? 'selected' : ''}} {{dragDivision === index ? 'drop-target' : ''}}" hover-class="pressed" data-division="{{index}}" data-index="{{index}}" bindtap="switchDivision" role="button" aria-pressed="{{divisionIndex === index}}">
               <text>{{item.name}}</text><text class="muted">{{item.count}} / {{item.capacity}}</text>
-            </button>
-          </view>
+            </view>
         </view>
         <view class="squad-grid">
           <view wx:for="{{squads}}" wx:for-item="squad" wx:key="team" class="card squad">
@@ -92,14 +97,13 @@
                 <view class="drag-handle" data-player="{{slot.player.userId}}" catchtouchstart="beginDrag" catchtouchmove="dragMove"
                   catchtouchend="finishDrag" catchtouchcancel="cancelDrag" catchtap="stopTap" aria-hidden="true">⠿</view>
               </block>
-              <text wx:else>{{slot.seat}} 号空位</text>
+              <block wx:else><text class="slot-number">{{slot.seat}}</text><text>空位</text></block>
             </view>
           </view>
         </view>
       </block>
       <block wx:else>
         <view class="card compact roster-filter">
-          <view class="muted">选择成员所在队伍后立即保存。</view>
           <picker mode="selector" range="{{filters}}" value="{{filterIndex}}" bindchange="filter" aria-label="筛选队伍">
             <view class="select">{{filters[filterIndex]}}<view class="chevron down"></view></view>
           </picker>
@@ -121,21 +125,27 @@
       </block>
     </block>
   </view>
+  <view wx:if="{{dirty && !dragPlayer && !toolPanel}}" class="roster-submit">
+    <view class="submit-inner head">
+      <text class="muted">草稿未提交</text>
+      <button class="button" hover-class="pressed" disabled="{{busy}}" loading="{{busy}}" bindtap="submitRoster">提交排表</button>
+    </view>
+  </view>
   <view wx:if="{{toolPanel}}" class="tools-overlay">
     <view class="tools-backdrop" catchtap="closeTools" catchtouchmove="stopTap"></view>
     <view wx:if="{{toolPanel === 'presets'}}" class="tools-sheet" catchtap="stopTap" role="dialog" aria-label="阵容预设">
-      <view class="head">
+      <view class="head sheet-heading">
         <view class="section-title">阵容预设</view>
-        <button class="plain" bindtap="closeTools">关闭</button>
+        <button class="plain sheet-close" hover-class="pressed" bindtap="closeTools">关闭</button>
       </view>
-      <view class="muted">按职业和分支补空位，保留已排好的成员。</view>
+      <view class="muted sheet-description">{{event.type === '约战' ? '帮会共享。约战按前四支小队补空位。' : '帮会共享。套用时按职业和分支补空位。'}}</view>
       <scroll-view wx:if="{{presets.length}}" scroll-y enhanced class="preset-list" style="height: {{presets.length > 4 ? 432 : presets.length * 108}}rpx;">
         <view wx:for="{{presets}}" wx:key="name" class="head preset-row">
           <view class="grow">
             <view class="label preset-name">{{item.name}}</view>
             <view class="muted">{{item.seats.length}} 个席位</view>
           </view>
-          <button class="outline" data-name="{{item.name}}" bindtap="applyPreset" disabled="{{busy}}">套用</button>
+          <button class="outline preset-apply" hover-class="pressed" data-name="{{item.name}}" bindtap="applyPreset" disabled="{{busy}}">套用</button>
           <button class="plain preset-delete" data-name="{{item.name}}" bindtap="deletePreset" disabled="{{busy}}" aria-label="删除 {{item.name}}">删除</button>
         </view>
       </scroll-view>
@@ -144,20 +154,22 @@
       <view wx:if="{{dirty}}" class="muted sheet-note">预设改动随「提交排表」保存。</view>
     </view>
     <view wx:else class="tools-sheet" catchtap="stopTap" role="dialog" aria-label="电脑排表">
-      <view class="head">
+      <view class="head sheet-heading">
         <view class="section-title">电脑排表</view>
-        <button class="plain" bindtap="closeTools">关闭</button>
+        <button class="plain sheet-close" hover-class="pressed" bindtap="closeTools">关闭</button>
       </view>
-      <view class="transfer-section stack">
-        <view class="label">发到电脑</view>
+      <view class="transfer-tabs">
+        <button class="plain transfer-tab {{transferMode === 'out' ? 'active' : ''}}" data-mode="out" bindtap="switchTransfer" aria-pressed="{{transferMode === 'out'}}">发到电脑</button>
+        <button class="plain transfer-tab {{transferMode === 'in' ? 'active' : ''}}" data-mode="in" bindtap="switchTransfer" aria-pressed="{{transferMode === 'in'}}">从电脑导入</button>
+      </view>
+      <view wx:if="{{transferMode === 'out'}}" class="transfer-section stack">
         <view class="muted">在电脑浏览器打开排表页，再粘贴排表码。</view>
         <view class="transfer-actions">
           <button wx:if="{{rosterWebUrl}}" class="outline tool-button" bindtap="copyDesktopUrl">复制网址</button>
-          <button class="outline tool-button" disabled="{{busy}}" bindtap="exportDesktop">复制排表码</button>
+          <button class="button tool-button" disabled="{{busy}}" bindtap="exportDesktop">复制排表码</button>
         </view>
       </view>
-      <view class="transfer-section stack">
-        <view class="label">从电脑导入</view>
+      <view wx:else class="transfer-section stack">
         <view class="muted">导入后先检查草稿，再点「提交排表」。</view>
         <view wx:if="{{transferError}}" class="error" role="alert">{{transferError}}</view>
         <button class="button tool-button" hover-class="pressed" disabled="{{busy}}" bindtap="pasteDesktop">从剪贴板导入</button>
