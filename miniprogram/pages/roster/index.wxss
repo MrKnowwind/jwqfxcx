@@ -4,9 +4,23 @@
 .action-team { gap: 12rpx; }
 .screen { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
 .roster-tools { margin-bottom: 18rpx; }
+.roster-tools .option { gap: 8rpx; }
 .roster-submit { position: sticky; top: 0; z-index: 2; gap: 12rpx; }
 .roster-submit .button { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; }
 .tool-button { width: 100%; min-width: 0; margin: 0; }
+.tools-overlay { position: fixed; inset: 0; z-index: 8; display: flex; justify-content: center; align-items: flex-end; }
+.tools-backdrop { position: absolute; inset: 0; background: rgba(22, 15, 13, .64); }
+.tools-sheet { position: relative; width: 100%; max-width: 564px; max-height: 94vh; overflow-y: auto; border-radius: 30rpx 30rpx 0 0; padding: 10rpx 28rpx calc(24rpx + env(safe-area-inset-bottom)); background: var(--panel); }
+.preset-list, .sheet-empty { margin: 18rpx 0; }
+.preset-row { height: 108rpx; gap: 10rpx; border-bottom: 1px solid var(--line); }
+.preset-row button { flex: 0 0 auto; width: auto; padding-inline: 18rpx; }
+.preset-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preset-delete { color: var(--danger); }
+.sheet-note { margin-top: 12rpx; text-align: center; }
+.transfer-section { gap: 10rpx; margin: 10rpx 0; }
+.transfer-section + .transfer-section { border-top: 1px solid var(--line); padding-top: 22rpx; margin-top: 22rpx; }
+.transfer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12rpx; }
+.transfer-code { height: 120rpx; }
 .selection { border-color: var(--accent); padding: 12rpx 20rpx; }
 .selection-actions .outline { gap: 10rpx; padding-left: 10rpx; padding-right: 10rpx; }
 .selection-instruction { margin-top: 8rpx; }

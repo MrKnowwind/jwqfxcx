@@ -24,23 +24,8 @@
           <button class="button" disabled="{{!dirty || busy}}" bindtap="submitRoster">提交排表</button>
         </view>
         <view class="options roster-tools">
-          <view class="option-cell"><button class="outline option" hover-class="pressed" bindtap="togglePresets" aria-expanded="{{presetsOpen}}">阵容预设</button></view>
-          <view class="option-cell"><button class="outline option" hover-class="pressed" bindtap="toggleDesktop" aria-expanded="{{desktopOpen}}">电脑排表</button></view>
-        </view>
-        <view class="card stack" wx:if="{{presetsOpen}}">
-          <view class="muted">预设记住席位的职业和分支。套用时从候选区补空位。</view>
-          <button class="outline tool-button" hover-class="pressed" disabled="{{busy || !assigned}}" bindtap="savePreset">保存当前阵容</button>
-          <picker wx:if="{{presets.length}}" mode="selector" range="{{presetNames}}" disabled="{{busy}}" bindchange="applyPreset">
-            <view class="select">选择预设并自动填入<view class="chevron down"></view></view>
-          </picker>
-          <view wx:else class="muted">暂无已保存的阵容。</view>
-        </view>
-        <view class="card stack" wx:if="{{desktopOpen}}">
-          <view class="muted">在电脑浏览器打开排表页，粘贴当前名单，排完后将方案粘贴回来。</view>
-          <button wx:if="{{rosterWebUrl}}" class="outline tool-button" hover-class="pressed" bindtap="copyDesktopUrl">复制网页版地址</button>
-          <button class="outline tool-button" hover-class="pressed" disabled="{{busy}}" bindtap="exportDesktop">复制排表码</button>
-          <textarea class="textarea" value="{{desktopPlan}}" bindinput="editDesktopPlan" maxlength="-1" placeholder="粘贴电脑端导出的排表码" placeholder-class="placeholder" />
-          <button class="button tool-button" hover-class="pressed" disabled="{{busy || !desktopPlan}}" bindtap="importDesktop">导入到草稿</button>
+          <view class="option-cell"><button class="outline option" hover-class="pressed" data-panel="presets" bindtap="openTools">阵容预设 <text class="badge" wx:if="{{presets.length}}">{{presets.length}}</text></button></view>
+          <view class="option-cell"><button class="outline option" hover-class="pressed" data-panel="desktop" bindtap="openTools">电脑排表</button></view>
         </view>
         <view class="card selection" wx:if="{{selected}}">
           <view class="head">
@@ -135,5 +120,53 @@
         </view>
       </block>
     </block>
+  </view>
+  <view wx:if="{{toolPanel}}" class="tools-overlay">
+    <view class="tools-backdrop" catchtap="closeTools" catchtouchmove="stopTap"></view>
+    <view wx:if="{{toolPanel === 'presets'}}" class="tools-sheet" catchtap="stopTap" role="dialog" aria-label="阵容预设">
+      <view class="head">
+        <view class="section-title">阵容预设</view>
+        <button class="plain" bindtap="closeTools">关闭</button>
+      </view>
+      <view class="muted">按职业和分支补空位，保留已排好的成员。</view>
+      <scroll-view wx:if="{{presets.length}}" scroll-y enhanced class="preset-list" style="height: {{presets.length > 4 ? 432 : presets.length * 108}}rpx;">
+        <view wx:for="{{presets}}" wx:key="name" class="head preset-row">
+          <view class="grow">
+            <view class="label preset-name">{{item.name}}</view>
+            <view class="muted">{{item.seats.length}} 个席位</view>
+          </view>
+          <button class="outline" data-name="{{item.name}}" bindtap="applyPreset" disabled="{{busy}}">套用</button>
+          <button class="plain preset-delete" data-name="{{item.name}}" bindtap="deletePreset" disabled="{{busy}}" aria-label="删除 {{item.name}}">删除</button>
+        </view>
+      </scroll-view>
+      <view wx:else class="muted sheet-empty">{{assigned ? '可以把当前阵容存为预设。' : '先安排成员，再保存阵容。'}}</view>
+      <button class="button tool-button" hover-class="pressed" disabled="{{busy || !assigned}}" bindtap="savePreset">存为新预设</button>
+      <view wx:if="{{dirty}}" class="muted sheet-note">预设改动随「提交排表」保存。</view>
+    </view>
+    <view wx:else class="tools-sheet" catchtap="stopTap" role="dialog" aria-label="电脑排表">
+      <view class="head">
+        <view class="section-title">电脑排表</view>
+        <button class="plain" bindtap="closeTools">关闭</button>
+      </view>
+      <view class="transfer-section stack">
+        <view class="label">发到电脑</view>
+        <view class="muted">在电脑浏览器打开排表页，再粘贴排表码。</view>
+        <view class="transfer-actions">
+          <button wx:if="{{rosterWebUrl}}" class="outline tool-button" bindtap="copyDesktopUrl">复制网址</button>
+          <button class="outline tool-button" disabled="{{busy}}" bindtap="exportDesktop">复制排表码</button>
+        </view>
+      </view>
+      <view class="transfer-section stack">
+        <view class="label">从电脑导入</view>
+        <view class="muted">导入后先检查草稿，再点「提交排表」。</view>
+        <view wx:if="{{transferError}}" class="error" role="alert">{{transferError}}</view>
+        <button class="button tool-button" hover-class="pressed" disabled="{{busy}}" bindtap="pasteDesktop">从剪贴板导入</button>
+        <button class="plain tool-button" bindtap="toggleManualPaste">{{manualPaste ? '收起手动粘贴' : '手动粘贴'}}</button>
+        <block wx:if="{{manualPaste}}">
+          <textarea class="textarea transfer-code" aria-label="排表码" value="{{desktopPlan}}" bindinput="editDesktopPlan" maxlength="-1" placeholder="粘贴排表码" placeholder-class="placeholder" />
+          <button class="outline tool-button" disabled="{{busy || !desktopPlan}}" bindtap="importDesktop">导入到草稿</button>
+        </block>
+      </view>
+    </view>
   </view>
 </view>

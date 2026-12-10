@@ -131,6 +131,17 @@ test('a reviewed member can switch leave to registration and a manager can publi
   assert.equal((await api.call('event', { id: 'demo-battle' })).participants[0].slot, 0)
   await roster.submitRoster()
   assert.equal((await api.call('event', { id: 'demo-battle' })).participants[0].slot, 60)
+  const { encode } = require('../miniprogram/services/roster-code')
+  const code = roster.rosterCode()
+  code.presets = [{ name: '防守预设', seats: [{ slot: 60, job: player.job, branch: player.branch }] }]
+  global.wx.getClipboardData = ({ success }) => success({ data: encode(code) })
+  roster.pasteDesktop()
+  assert.equal(roster.data.presets[0].name, '防守预设')
+  await roster.submitRoster()
+  await roster.deletePreset({ currentTarget: { dataset: { name: '防守预设' } } })
+  assert.equal((await api.call('rosterPresets')).length, 1)
+  await roster.submitRoster()
+  assert.deepEqual(await api.call('rosterPresets'), [])
 
   assert.equal(me.data.statusLabel, '所有者')
   me.manageAdmins()

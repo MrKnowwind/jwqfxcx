@@ -74,6 +74,19 @@ function validatePresets(presets) {
   })
 }
 
+function validatePresetDeletions(names) {
+  requireValue(Array.isArray(names) && names.every(name => typeof name === 'string' && name.trim() === name &&
+    name.length > 0 && name.length <= 20), '要删除的预设名称无效')
+  return [...new Set(names)]
+}
+
+function mergeRosterPresets(existing, incoming, deleted = []) {
+  const removed = new Set(validatePresetDeletions(deleted))
+  const updates = validatePresets(incoming).filter(item => !removed.has(item.name))
+  const replaced = new Set(updates.map(item => item.name))
+  return validatePresets([...existing.filter(item => !removed.has(item.name) && !replaced.has(item.name)), ...updates])
+}
+
 function battleLineup(event, entries) {
   const active = new Map(entries.filter(entry => entry.active).map(entry => [entry.userId, entry]))
   if (Array.isArray(event.lineup)) {
@@ -415,9 +428,7 @@ function createGuild(repo, options = {}) {
         const byKey = new Map(entries.map(entry => [rosterKey(entry), entry]))
         const record = await find('admins', id)
         const existing = record.rosterPresets || []
-        const imported = payload.presets === undefined ? [] : validatePresets(payload.presets)
-        const names = new Set(imported.map(item => item.name))
-        const presets = validatePresets([...existing.filter(item => !names.has(item.name)), ...imported])
+        const presets = mergeRosterPresets(existing, payload.presets ?? [], payload.deletedPresets)
         requireValue(payload.players.length <= entries.length, '报名名单已变更，请重新复制名单')
         const seen = new Set()
         const occupied = new Set()
@@ -578,5 +589,6 @@ function createGuild(repo, options = {}) {
 
 module.exports = {
   createGuild, GuildError, JOBS, POSITIONS, EVENT_TYPES, GRADES, STATUS, TEAM_LIMIT,
-  ROSTER_TEAMS, JOB_BRANCHES, BATTLE_DIVISIONS, BATTLE_CAPACITY, SQUAD_SIZE, validatePresets
+  ROSTER_TEAMS, JOB_BRANCHES, BATTLE_DIVISIONS, BATTLE_CAPACITY, SQUAD_SIZE,
+  validatePresets, validatePresetDeletions, mergeRosterPresets
 }

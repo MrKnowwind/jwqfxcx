@@ -26,7 +26,7 @@ function node(tag, className, label) {
 }
 
 function parseRoster(input) {
-  const data = JSON.parse(input)
+  const data = rosterCodec.decode(input)
   if (data?.format !== 'jwqf-roster-v1' || typeof data.eventId !== 'string' ||
       typeof data.title !== 'string' || !Number.isSafeInteger(data.rosterRevision) ||
       !Array.isArray(data.players)) throw new Error('请粘贴从剑舞秋枫小程序复制的帮战名单。')
@@ -42,6 +42,9 @@ function parseRoster(input) {
     if (player.slot) seats.add(player.slot)
   }
   data.presets ??= []
+  data.deletedPresets ??= []
+  if (!Array.isArray(data.deletedPresets) || data.deletedPresets.some(name =>
+    typeof name !== 'string' || !name || name.length > 20 || name.trim() !== name)) throw new Error('排表码包含无效的预设名称。')
   const names = new Set()
   if (!Array.isArray(data.presets) || data.presets.length > 12 || data.presets.some(preset => {
     if (!preset?.name || typeof preset.name !== 'string' || preset.name.length > 20 ||
@@ -104,6 +107,7 @@ function render() {
     select.replaceChildren(new Option('选择预设', ''), ...roster.presets.map(preset => new Option(preset.name, preset.name)))
     select.value = roster.presets.some(preset => preset.name === previous) ? previous : ''
     byId('apply-preset').disabled = !select.value
+    byId('delete-preset').disabled = !select.value
   }
   const filtered = candidates.filter(player => !jobFilter.value || player.job === jobFilter.value)
   byId('candidates').replaceChildren(...(filtered.length ? filtered.map(player => card(player)) :
@@ -132,7 +136,10 @@ function render() {
 
 for (const job of jobColors.keys()) jobFilter.add(new Option(job, job))
 jobFilter.addEventListener('change', render)
-byId('preset-select').addEventListener('change', event => { byId('apply-preset').disabled = !event.target.value })
+byId('preset-select').addEventListener('change', event => {
+  byId('apply-preset').disabled = !event.target.value
+  byId('delete-preset').disabled = !event.target.value
+})
 byId('preset-form').addEventListener('submit', event => {
   event.preventDefault()
   if (!roster) return
@@ -150,6 +157,7 @@ byId('preset-form').addEventListener('submit', event => {
     return
   }
   roster.presets = [...roster.presets.filter(preset => preset !== existing), { name, seats }]
+  roster.deletedPresets = roster.deletedPresets.filter(item => item !== name)
   input.value = ''
   status.textContent = '预设已加入当前排表码。'
   render()
@@ -167,6 +175,14 @@ byId('apply-preset').addEventListener('click', () => {
     filled++
   }
   status.textContent = '已填入 ' + filled + ' 人。'
+  render()
+})
+byId('delete-preset').addEventListener('click', () => {
+  const name = byId('preset-select').value
+  if (!roster || !name || !window.confirm('从当前排表码删除「' + name + '」？')) return
+  roster.presets = roster.presets.filter(item => item.name !== name)
+  if (!roster.deletedPresets.includes(name)) roster.deletedPresets.push(name)
+  status.textContent = '已删除预设。导回小程序并提交后生效。'
   render()
 })
 byId('open-import').addEventListener('click', () => {
@@ -228,7 +244,7 @@ workspace.addEventListener('drop', event => {
   move(event.dataTransfer.getData('text/plain'), Number(target.dataset.slot))
 })
 exportButton.addEventListener('click', () => {
-  byId('export-text').value = JSON.stringify(roster)
+  byId('export-text').value = rosterCodec.encode(roster)
   byId('copy-status').textContent = ''
   byId('export-dialog').showModal()
 })
