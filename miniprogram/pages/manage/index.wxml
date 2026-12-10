@@ -1,0 +1,55 @@
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view wx:if="{{error}}" class="card">
+      <view class="error" role="alert">{{error}}</view><button class="outline" hover-class="pressed" bindtap="load">重试</button>
+    </view>
+    <view wx:elif="{{loading}}" class="card muted">正在加载…</view>
+    <block wx:else>
+      <view wx:if="{{managingAdmins}}" class="card stack">
+        <view class="section-title">管理员设置</view>
+        <input class="input" value="{{memberQuery}}" maxlength="20" placeholder="搜索已入帮的角色名" placeholder-class="placeholder" aria-label="搜索已入帮的角色名" bindinput="searchMembers" />
+        <view wx:if="{{!visibleMembers.length}}" class="muted">{{memberQuery ? '未找到符合条件的帮众。' : '暂无可设置权限的帮众。'}}</view>
+        <view wx:for="{{visibleMembers}}" wx:key="id" class="application head">
+          <view class="grow">
+            <view class="label wrap">{{item.name}}</view>
+            <view class="muted">{{item.admin ? '管理员' : '帮众'}} · {{item.jobs[0]}}{{item.jobs[1] ? '、' + item.jobs[1] : ''}}</view>
+          </view>
+          <button class="outline" hover-class="pressed" data-id="{{item.id}}" bindtap="setAdmin" loading="{{busy === item.id}}" disabled="{{!!busy}}">{{item.admin ? '取消管理' : '设为管理'}}</button>
+        </view>
+      </view>
+      <view wx:elif="{{!publishing}}" class="card stack">
+        <view class="head"><view class="section-title">待审核申请</view><text class="badge">{{applications.length}} 份</text></view>
+        <view wx:if="{{!applications.length}}" class="muted">暂无待审核申请。</view>
+        <view wx:for="{{applications}}" wx:key="id" class="application">
+          <view class="label wrap">{{item.name}}</view>
+          <view class="muted">{{item.jobs[0]}}{{item.jobs[1] ? ' · ' + item.jobs[1] : ''}}{{item.position ? ' · ' + item.position : ''}}</view>
+          <view wx:if="{{item.contact}}" class="muted wrap" user-select>联系方式 {{item.contact}}</view>
+          <view class="row review-actions">
+            <button class="outline grow" hover-class="pressed" data-id="{{item.id}}" data-approve="{{false}}" bindtap="review" disabled="{{!!busy}}">拒绝</button>
+            <button class="button grow" hover-class="pressed" data-id="{{item.id}}" data-approve="{{true}}" bindtap="review" disabled="{{!!busy}}">通过</button>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="card stack">
+        <view class="section-title">发布活动</view>
+        <view><label for="title" class="field-label">活动名称</label><input id="title" class="input" maxlength="32" placeholder="填写活动名称" placeholder-class="placeholder" value="{{title}}" data-field="title" bindinput="edit" /></view>
+        <view>
+          <view class="field-label">活动类型</view>
+          <picker mode="selector" range="{{types}}" value="{{typeIndex}}" data-field="typeIndex" bindchange="edit">
+            <view class="select">{{types[typeIndex]}}<view class="chevron down"></view></view>
+          </picker>
+        </view>
+        <view>
+          <view class="field-label">开始时间 <text class="muted">北京时间</text></view>
+          <view class="row">
+            <picker class="grow" mode="date" value="{{date}}" start="{{today}}" data-field="date" bindchange="edit"><view class="select">{{date}}<view class="chevron down"></view></view></picker>
+            <picker class="grow" mode="time" value="{{time}}" data-field="time" bindchange="edit"><view class="select">{{time}}<view class="chevron down"></view></view></picker>
+          </view>
+        </view>
+        <view><label for="description" class="field-label">活动说明 <text class="muted">选填</text></label><textarea id="description" class="textarea" maxlength="300" placeholder="填写集合要求或活动安排" placeholder-class="placeholder" value="{{description}}" data-field="description" bindinput="edit" /></view>
+        <view wx:if="{{publishError}}" class="error" role="alert">{{publishError}}</view>
+        <button class="button" hover-class="pressed" bindtap="publish" disabled="{{!!busy}}" loading="{{busy === 'publish'}}">发布活动</button>
+      </view>
+    </block>
+  </view>
+</view>

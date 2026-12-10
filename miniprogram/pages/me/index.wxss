@@ -1,0 +1,21 @@
+.avatar-row { display: flex; align-items: center; gap: 22rpx; background: transparent; padding: 18rpx 0 24rpx; text-align: left; width: 100%; }
+.avatar-frame { display: flex; align-items: center; justify-content: center; width: 116rpx; height: 116rpx; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--chip); }
+.avatar-frame .pig { width: 86rpx; height: 86rpx; }
+.avatar-frame .photo { width: 100%; height: 100%; }
+.job-order { font-size: 22rpx; padding-left: 5rpx; }
+.options.three .option { padding: 8rpx 4rpx; }
+.job-choice { display: flex; align-items: center; justify-content: center; gap: 5rpx; white-space: nowrap; }
+.selection-summary { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.open-id { margin: 0 auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 13rpx; }
+.privacy-line { margin: 8rpx 0 20rpx; }
+.privacy-link { color: var(--accent); text-decoration: underline; }
+.identity-note { margin: 12rpx 0 16rpx; }
+.theme-row { min-height: 88rpx; border-bottom: 1px solid var(--line); }
+.overlay { position: fixed; inset: 0; background: rgba(22,15,13,.65); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
+.sheet { width: 100%; max-width: 564px; height: 73vh; border-radius: 28rpx 28rpx 0 0; padding: 10rpx 24rpx 24rpx; background: var(--panel); display: flex; flex-direction: column; }
+.sheet-search .outline { flex-shrink: 0; }
+.chosen { min-height: 70rpx; border-radius: 40rpx; font-size: 25rpx; }
+.results { flex: 1; height: 0; min-height: 0; margin: 14rpx 0; border-bottom: 1px solid var(--line); }
+.result-hint { padding: 24rpx 0; }
+.result { border-bottom: 1px solid var(--line); }

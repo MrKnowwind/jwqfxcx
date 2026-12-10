@@ -1,0 +1,70 @@
+.roster-filter .muted { margin-bottom: 8rpx; }
+.roster-member { margin-top: 16rpx; padding-top: 16rpx; border-top: 1px solid var(--line); }
+.move-team { flex-shrink: 0; }
+.action-team { gap: 12rpx; }
+.screen { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
+.roster-tools { margin-bottom: 18rpx; }
+.roster-submit { position: sticky; top: 0; z-index: 2; gap: 12rpx; }
+.roster-submit .button { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; }
+.tool-button { width: 100%; min-width: 0; margin: 0; }
+.selection { border-color: var(--accent); padding: 12rpx 20rpx; }
+.selection-actions .outline { gap: 10rpx; padding-left: 10rpx; padding-right: 10rpx; }
+.selection-instruction { margin-top: 8rpx; }
+.candidate-panel { padding: 12rpx 18rpx 16rpx; }
+.candidate-toggle { padding-left: 4rpx; }
+.drag-hint { margin: 2rpx 4rpx 10rpx; }
+.filter-select { margin: 6rpx 0 12rpx; }
+.candidate-empty { padding: 12rpx 4rpx; }
+.candidate-grid, .squad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12rpx; }
+.division-tabs { margin-bottom: 14rpx; }
+.dragging .division-tabs { position: sticky; top: 0; z-index: 4; background: var(--canvas); }
+.division-tab { flex-direction: column; padding: 8rpx 2rpx; font-size: 27rpx; }
+.division-tab .muted { font-size: 23rpx; }
+.squad { box-sizing: border-box; width: 100%; margin: 0; padding: 12rpx; min-width: 0; }
+.squad-head { padding: 4rpx 6rpx 12rpx; }
+.player-card {
+  --job: var(--line);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 92rpx;
+  padding: 8rpx 10rpx;
+  text-align: left;
+  background: var(--job-light, var(--field));
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 4rpx solid var(--job);
+  border-radius: 12rpx;
+}
+.dark .player-card { background: var(--job-dark, var(--field)); }
+.drag-handle { display: flex; align-items: center; justify-content: center; flex: 0 0 36rpx; min-height: 76rpx; color: var(--muted); }
+.drag-card {
+  position: fixed; z-index: 9; transform: translate(8px, -115%); pointer-events: none;
+  display: flex; align-items: center; gap: 8rpx; max-width: 280rpx; padding: 12rpx;
+  background: var(--job-light, var(--panel)); color: var(--ink); border: 1px solid var(--job); border-radius: 14rpx;
+  box-shadow: 0 6rpx 20rpx #0003;
+}
+.dark .drag-card { background: var(--job-dark, var(--panel)); }
+.player-name, .player-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-name { font-weight: 650; font-size: 27rpx; }
+.player-meta { color: var(--muted); font-size: 23rpx; }
+.seat + .seat { margin-top: 8rpx; }
+.empty-seat, .dark .empty-seat { justify-content: center; color: var(--muted); background: transparent; border: 1px dashed var(--line); font-size: 24rpx; }
+.chosen-player, .dark .chosen-player, .drop-target, .dark .drop-target { border-color: var(--accent); background: var(--chip); }
+.drop-target { box-shadow: inset 0 0 0 1px var(--accent); }
+.job-tieyi { --job: #ba7436; --job-light: #fae8d5; --job-dark: #453024; }
+.job-xuehe { --job: #b94d48; --job-light: #f8dfdc; --job-dark: #4a2b2b; }
+.job-suimeng { --job: #5b969f; --job-light: #def0ef; --job-dark: #273b3e; }
+.job-shenxiang { --job: #5066c4; --job-light: #e0e7ff; --job-dark: #2b3353; }
+.job-jiuling { --job: #8952b9; --job-light: #eee0fb; --job-dark: #3d2c4d; }
+.job-suwen { --job: #ce7995; --job-light: #f9e1eb; --job-dark: #49303b; }
+.job-longyin { --job: #2f917b; --job-light: #ddf0e8; --job-dark: #253c34; }
+.job-xuanji { --job: #868058; --job-light: #eeebdb; --job-dark: #39372d; }
+.job-hongyin { --job: #b39335; --job-light: #f9efcf; --job-dark: #453b23; }
+.job-chaoguang { --job: #69a1cf; --job-light: #dcecf8; --job-dark: #263e52; }
+.job-canglan { --job: #6566a8; --job-light: #e8e6f8; --job-dark: #33314e; }

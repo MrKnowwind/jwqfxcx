@@ -1,0 +1,43 @@
+<template name="event-list">
+  <navigator wx:for="{{events}}" wx:key="_id" class="card event-link" url="/pages/event/index?id={{item._id}}" hover-class="pressed">
+    <view class="row">
+      <image class="small-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
+      <view class="grow"><view class="label wrap">{{item.title}}</view><view class="muted">{{item.when}}</view></view>
+      <text class="badge">{{item.type}}</text><view class="chevron"></view>
+    </view>
+  </navigator>
+</template>
+
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view class="head page-intro">
+      <view><view class="title">帮会活动</view><view class="muted">帮战安排与活动报名</view></view>
+      <button wx:if="{{admin && !loading}}" class="button publish-button" hover-class="pressed" bindtap="publish" aria-label="发布活动">+</button>
+      <text class="badge" wx:elif="{{statusLabel}}">{{statusLabel}}</text>
+    </view>
+    <view wx:if="{{error}}" class="card">
+      <view class="error" role="alert">{{error}}</view><button class="outline" hover-class="pressed" bindtap="load">重试</button>
+    </view>
+    <view wx:elif="{{loading}}" class="card muted">正在读取活动…</view>
+    <view wx:elif="{{!eligible}}" class="card state">
+      <image class="state-art" src="/assets/pig-lock.png" mode="aspectFit" aria-hidden="true" />
+      <view class="section-title">活动仅对帮众开放</view>
+      <view class="muted">入帮申请通过后即可参与活动。</view>
+      <button class="button" hover-class="pressed" bindtap="showProfile">查看我的身份</button>
+    </view>
+    <block wx:else>
+      <view wx:if="{{!upcoming.length && !past.length}}" class="card state">
+        <image class="state-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
+        <view class="section-title">暂无活动</view><view class="muted">帮会发布活动后会在这里显示。</view>
+      </view>
+      <block wx:if="{{upcoming.length}}">
+        <view class="list-title head"><view class="section-title">报名中</view><text class="muted">北京时间</text></view>
+        <template is="event-list" data="{{events: upcoming}}" />
+      </block>
+      <block wx:if="{{past.length}}">
+        <view class="list-title section-title">已截止报名</view>
+        <template is="event-list" data="{{events: past}}" />
+      </block>
+    </block>
+  </view>
+</view>

@@ -1,0 +1,2 @@
+.recordings-heading { margin: 25rpx 0 16rpx; }
+.recording-note { margin: 10rpx 0 18rpx; overflow-wrap: anywhere; }

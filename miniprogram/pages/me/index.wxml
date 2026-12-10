@@ -1,0 +1,118 @@
+<page-meta page-style="{{modal ? 'overflow: hidden;' : ''}}"></page-meta>
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view class="head page-intro">
+      <view><view class="title">我的角色</view><view class="muted">仲夏绮梦 · 剑舞秋枫</view></view>
+      <text wx:if="{{statusLabel}}" class="badge">{{statusLabel}}</text>
+    </view>
+    <view wx:if="{{loadError}}" class="card">
+      <view class="error" role="alert">{{loadError}}</view>
+      <button class="outline" hover-class="pressed" bindtap="load">重试</button>
+    </view>
+    <view wx:elif="{{actor}}" class="card">
+      <view class="section-title">基础资料</view>
+      <button class="avatar-row" hover-class="pressed" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{!!busy}}">
+        <view class="avatar-frame">
+          <image src="{{draftAvatar || profile.avatar || '/assets/pig-me.png'}}" mode="{{draftAvatar || profile.avatar ? 'aspectFill' : 'aspectFit'}}" class="{{draftAvatar || profile.avatar ? 'photo' : 'pig'}}" aria-hidden="true" />
+        </view>
+        <view><view class="label">个人头像</view><view class="muted">点击更换</view></view>
+      </button>
+
+      <view class="field">
+        <label for="role-name" class="field-label">角色名</label>
+        <input id="role-name" class="input" maxlength="20" placeholder="填写游戏角色名" placeholder-class="placeholder" aria-label="角色名" value="{{profile.name}}" data-field="name" bindinput="edit" disabled="{{!!busy}}" />
+      </view>
+      <view class="field">
+        <view class="head field-label"><text>职业</text><text class="muted">{{profile.jobs.length}} / 2</text></view>
+        <button class="select" hover-class="pressed" data-field="jobs" bindtap="toggleDropdown" disabled="{{!!busy}}" aria-expanded="{{dropdown === 'jobs'}}">
+          <view wx:if="{{profile.jobs.length}}" class="selection-summary">
+            <view wx:for="{{profile.jobs}}" wx:key="*this" class="job-choice"><image class="job-icon" src="/assets/job-{{jobIcons[item]}}.png" mode="aspectFit" aria-hidden="true" /><text>{{item}}</text></view>
+          </view>
+          <text wx:else class="placeholder">选择职业</text>
+          <view class="chevron {{dropdown === 'jobs' ? 'up' : 'down'}}"></view>
+        </button>
+        <view class="options three" wx:if="{{dropdown === 'jobs'}}">
+          <view wx:for="{{jobOptions}}" wx:key="name" class="option-cell">
+            <button class="outline option {{item.index >= 0 ? 'selected' : ''}}" hover-class="pressed" data-job="{{item.name}}" bindtap="toggleJob" disabled="{{!!busy}}" aria-pressed="{{item.index >= 0}}">
+              <view class="job-choice"><image class="job-icon" src="/assets/job-{{jobIcons[item.name]}}.png" mode="aspectFit" aria-hidden="true" /><text>{{item.name}}</text></view>
+              <text class="job-order" wx:if="{{item.index >= 0}}">{{item.index === 0 ? '主' : '副'}}</text>
+            </button>
+          </view>
+        </view>
+      </view>
+      <view class="field">
+        <label for="nickname" class="field-label">帮会昵称 <text class="muted">选填</text></label>
+        <input id="nickname" class="input" maxlength="20" placeholder="方便帮众找到你" placeholder-class="placeholder" aria-label="帮会昵称" value="{{profile.nickname}}" data-field="nickname" bindinput="edit" disabled="{{!!busy}}" />
+      </view>
+      <view class="field">
+        <label for="contact" class="field-label">联系方式 <text class="muted">选填</text></label>
+        <input id="contact" class="input" maxlength="60" placeholder="微信、QQ 或手机号码" placeholder-class="placeholder" aria-label="联系方式" value="{{profile.contact}}" data-field="contact" bindinput="edit" disabled="{{!!busy}}" />
+      </view>
+      <view class="field">
+        <view class="field-label">位置偏好</view>
+        <button class="select" hover-class="pressed" data-field="position" bindtap="toggleDropdown" disabled="{{!!busy}}" aria-expanded="{{dropdown === 'position'}}">
+          <text class="{{profile.position ? '' : 'placeholder'}}">{{profile.position || '选择位置'}}</text><view class="chevron {{dropdown === 'position' ? 'up' : 'down'}}"></view>
+        </button>
+        <view class="options" wx:if="{{dropdown === 'position'}}">
+          <view wx:for="{{positions}}" wx:key="*this" class="option-cell">
+            <button class="outline option {{profile.position === item ? 'selected' : ''}}" hover-class="pressed" data-position="{{item}}" bindtap="choosePosition" disabled="{{!!busy}}" aria-pressed="{{profile.position === item}}">{{item}}</button>
+          </view>
+        </view>
+      </view>
+      <view class="field">
+        <view class="field-label">同队偏好</view>
+        <button class="select" hover-class="pressed" bindtap="openTeam" disabled="{{!!busy}}">
+          <text class="{{profile.team.length ? '' : 'placeholder'}}">{{profile.team.length ? '已选择 ' + profile.team.length + ' 位角色' : '选择同队角色'}}</text><view class="chevron"></view>
+        </button>
+        <view wx:if="{{profile.team.length}}" class="chips">
+          <text wx:for="{{profile.team}}" wx:key="id" class="badge">{{item.name}}</text>
+        </view>
+      </view>
+      <view class="privacy-line muted">资料用于入帮审核和活动安排。<text class="privacy-link" bindtap="openPrivacy" role="link">隐私说明</text></view>
+      <view class="error" wx:if="{{error}}" role="alert">{{error}}</view>
+      <button class="button" hover-class="pressed" loading="{{busy === 'save'}}" disabled="{{!!busy}}" bindtap="save">保存资料</button>
+    </view>
+
+    <view class="card" wx:if="{{status}}">
+      <view class="head"><view class="section-title">{{status === 'member' || status === 'admin' ? '帮会身份' : '入帮申请'}}</view><text class="badge">{{statusLabel}}</text></view>
+      <view class="muted identity-note">{{help}}</view>
+      <button wx:if="{{canApply}}" class="button" hover-class="pressed" loading="{{busy === 'apply'}}" disabled="{{!!busy}}" bindtap="apply">{{status === 'denied' ? '重新申请' : '提交入帮申请'}}</button>
+      <view wx:if="{{status === 'admin'}}" class="stack">
+        <button class="outline" hover-class="pressed" bindtap="manage">进入帮会管理</button>
+        <button wx:if="{{owner}}" class="outline admin-settings" hover-class="pressed" bindtap="manageAdmins">管理员设置</button>
+      </view>
+    </view>
+    <view class="card compact">
+      <view class="head theme-row"><text>深色模式</text><switch checked="{{dark}}" color="{{dark ? '#ffad99' : '#9b392d'}}" bindchange="changeTheme" aria-label="深色模式" /></view>
+      <button class="line-button" hover-class="pressed" bindtap="openPrivacy"><text class="grow">隐私说明</text><view class="chevron"></view></button>
+    </view>
+    <view wx:if="{{demo && status}}" class="card">
+      <view class="muted">本机演示数据仅保存在当前设备。切换演示管理可审核刚提交的申请。</view>
+      <button class="plain" hover-class="pressed" bindtap="switchDemo">{{status === 'admin' ? '返回我的角色' : '切换为演示管理'}}</button>
+    </view>
+    <button wx:elif="{{actor}}" class="plain open-id" hover-class="pressed" bindtap="copyOpenId">复制我的 OpenID</button>
+  </view>
+
+  <view wx:if="{{modal}}" class="overlay" catchtap="closeTeam">
+    <view class="sheet" catchtap="noop" role="dialog" aria-label="同队偏好">
+      <view class="head"><view class="section-title">同队偏好</view><button class="plain" hover-class="pressed" bindtap="closeTeam">取消</button></view>
+      <view class="row sheet-search">
+        <input class="input grow" maxlength="20" placeholder="搜索昵称或角色名" placeholder-class="placeholder" value="{{query}}" bindinput="editQuery" bindconfirm="search" confirm-type="search" aria-label="搜索昵称或角色名" />
+        <button class="outline" hover-class="pressed" disabled="{{searching}}" loading="{{searching}}" bindtap="search">搜索</button>
+      </view>
+      <view class="chips" wx:if="{{chosen.length}}">
+        <button wx:for="{{chosen}}" wx:key="id" class="outline chosen" hover-class="pressed" data-id="{{item.id}}" bindtap="pickMember" aria-label="移除 {{item.name}}">{{item.name}} ×</button>
+      </view>
+      <scroll-view class="results" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="error" wx:if="{{teamError}}" role="alert">{{teamError}}</view>
+        <view class="muted result-hint" wx:elif="{{!searched && !searching}}">输入昵称或角色名查找帮众，最多选 {{teamLimit}} 位。</view>
+        <view class="muted result-hint" wx:elif="{{searched && !results.length}}">没有找到符合条件的角色。</view>
+        <button wx:for="{{results}}" wx:key="id" class="line-button result" hover-class="pressed" data-id="{{item.id}}" bindtap="pickMember" aria-pressed="{{item.selected}}">
+          <view class="grow"><view class="label wrap">{{item.name}}</view><view class="muted">{{item.jobs[0]}}{{item.jobs[1] ? ' · ' + item.jobs[1] : ''}}</view></view>
+          <text class="badge">{{item.selected ? '已选' : '选择'}}</text>
+        </button>
+      </scroll-view>
+      <button class="button" hover-class="pressed" bindtap="confirmTeam">确定{{chosen.length ? '（' + chosen.length + '）' : ''}}</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,4 @@
+.privacy-card { padding: 28rpx; }
+.privacy-section + .privacy-section { border-top: 1px solid var(--line); padding-top: 24rpx; margin-top: 24rpx; }
+.paragraph { margin-top: 10rpx; line-height: 1.7; overflow-wrap: anywhere; }
+.privacy-section .outline { margin-top: 20rpx; }

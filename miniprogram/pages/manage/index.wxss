@@ -1,0 +1,2 @@
+.application { padding-top: 18rpx; border-top: 1px solid var(--line); }
+.review-actions { margin-top: 14rpx; }

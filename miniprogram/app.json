@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/activities/index",
+    "pages/ascend/index",
+    "pages/me/index",
+    "pages/privacy/index",
+    "pages/event/index",
+    "pages/manage/index",
+    "pages/roster/index"
+  ],
+  "lazyCodeLoading": "requiredComponents",
+  "window": {
+    "navigationBarBackgroundColor": "#f7f2eb",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f2eb"
+  },
+  "tabBar": {
+    "color": "#6b5d56",
+    "selectedColor": "#9b392d",
+    "backgroundColor": "#fffaf3",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "首页", "iconPath": "assets/tab-home.png", "selectedIconPath": "assets/tab-home-on.png" },
+      { "pagePath": "pages/activities/index", "text": "活动", "iconPath": "assets/tab-activities.png", "selectedIconPath": "assets/tab-activities-on.png" },
+      { "pagePath": "pages/ascend/index", "text": "飞升", "iconPath": "assets/tab-ascend.png", "selectedIconPath": "assets/tab-ascend-on.png" },
+      { "pagePath": "pages/me/index", "text": "我的", "iconPath": "assets/tab-me.png", "selectedIconPath": "assets/tab-me-on.png" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,37 @@
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view class="masthead head">
+      <view class="row">
+        <image class="guild-mark" src="/assets/guild-logo.png" mode="aspectFit" aria-label="剑舞秋枫帮徽" />
+        <view><view class="label">帮会手册</view><view class="muted">逆水寒手游</view></view>
+      </view>
+      <text wx:if="{{demo}}" class="badge">本机演示</text>
+    </view>
+    <view class="hero">
+      <image class="hero-image" src="/assets/autumn-hero.jpg" mode="aspectFill" aria-hidden="true" />
+      <view class="hero-shade"></view>
+      <view class="hero-copy">
+        <view class="hero-server"><view class="hero-dot"></view>{{server}}</view>
+        <view class="hero-title">{{guild}}</view>
+        <view class="hero-caption">帮会管理 · 入帮与活动</view>
+      </view>
+    </view>
+    <view class="error" wx:if="{{error}}" role="alert">{{error}}</view>
+    <view class="card join" wx:if="{{status !== 'member' && status !== 'admin'}}">
+      <view class="head"><view class="section-title">入帮流程</view><text wx:if="{{statusLabel}}" class="badge">{{statusLabel}}</text></view>
+      <view class="steps">
+        <view wx:for="{{steps}}" wx:key="art" class="step">
+          <view class="step-dot"></view>
+          <view class="grow"><view class="label">{{item.title}}</view><view class="muted">{{item.detail}}</view></view>
+          <image class="small-art" src="/assets/pig-{{item.art}}.png" mode="aspectFit" aria-hidden="true" />
+        </view>
+      </view>
+      <button class="button" hover-class="pressed" bindtap="next">{{action}}</button>
+    </view>
+    <view wx:else class="card">
+      <view class="head"><view class="section-title">帮会活动</view><text class="badge">{{statusLabel}}</text></view>
+      <view class="muted member-note">查看帮战安排、报名和提交实战录屏。</view>
+      <button class="button" hover-class="pressed" bindtap="next">{{action}}</button>
+    </view>
+  </view>
+</view>

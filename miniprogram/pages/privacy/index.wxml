@@ -1,0 +1,21 @@
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view class="page-intro">
+      <view class="title">隐私说明</view>
+      <view class="muted">本页说明剑舞秋枫小程序如何使用你的信息。</view>
+    </view>
+    <view class="card privacy-card">
+      <view wx:for="{{sections}}" wx:key="title" class="privacy-section">
+        <view class="section-title">{{item.title}}</view>
+        <view wx:for="{{item.copy}}" wx:for-item="paragraph" wx:key="*this" class="paragraph">{{paragraph}}</view>
+      </view>
+      <view class="privacy-section">
+        <view class="section-title">联系我们</view>
+        <view class="paragraph">运营者 · {{operator}}</view>
+        <view class="paragraph">联系邮箱 · <text user-select>{{email}}</text></view>
+        <view class="paragraph">来信请注明游戏角色名和具体诉求。请妥善保管账户密码和微信验证码。</view>
+        <button class="outline" hover-class="pressed" bindtap="copyEmail">复制邮箱</button>
+      </view>
+    </view>
+  </view>
+</view>

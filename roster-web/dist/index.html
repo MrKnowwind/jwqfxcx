@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剑舞秋枫 · 电脑排表</title>
+  <link rel="stylesheet" href="./roster.css">
+  <script defer src="./roster.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="./guild-logo.png" width="40" height="40" alt=""><div><strong>剑舞秋枫</strong><span>仲夏绮梦</span></div></div>
+    <div class="toolbar">
+      <button type="button" id="open-import">导入排表码</button>
+      <button type="button" class="primary" id="open-export" disabled>复制排表码</button>
+    </div>
+  </header>
+  <main>
+    <section class="banner">
+      <div><h1>帮战排表</h1><p id="event-title">导入小程序中的帮战名单开始排表。</p></div>
+      <div class="counts"><div><strong id="registered-count">0</strong><span>已报名</span></div><div><strong id="assigned-count">0 / 60</strong><span>已编队</span></div></div>
+    </section>
+    <p id="status" role="status" class="status"></p>
+    <section class="panel" id="presets" hidden aria-label="阵容预设">
+      <form id="preset-form">
+        <label for="preset-name">阵容预设</label>
+        <input id="preset-name" type="text" maxlength="20" placeholder="输入新预设名称" required>
+        <button type="submit">保存当前阵容为预设</button>
+      </form>
+      <label for="preset-select">选择已保存的预设</label>
+      <select id="preset-select"></select>
+      <button type="button" id="apply-preset" disabled>套用到空位</button>
+    </section>
+    <section class="workspace" aria-label="阵容编辑">
+      <aside class="panel">
+        <div class="panel-title"><h2>候选区</h2><span class="pill" id="candidate-count">0</span></div>
+        <label for="job-filter">筛选职业</label>
+        <select id="job-filter" disabled><option value="">全部职业</option></select>
+        <div id="candidates"></div>
+        <button type="button" class="drop empty return-target" id="return-target" data-slot="0" disabled>退回候选区</button>
+      </aside>
+      <div class="panel">
+        <div class="panel-title"><h2>队伍列表</h2><span>每队 6 人</span></div>
+        <p class="help">拖动卡片到空位或已有成员的席位。也可以先点人，再点目标席位。</p>
+        <div id="divisions"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="import-dialog">
+    <form>
+      <div class="panel-title"><h2>导入帮战名单</h2><button type="button" data-close="import-dialog">取消</button></div>
+      <label for="import-text">粘贴小程序「电脑排表」复制的名单</label>
+      <textarea id="import-text" spellcheck="false" rows="8"></textarea>
+      <p class="error" id="import-error" role="alert"></p>
+      <button class="primary" type="submit">导入名单</button>
+    </form>
+  </dialog>
+  <dialog id="export-dialog">
+      <div class="panel-title"><h2>导出排表码</h2><button type="button" data-close="export-dialog">关闭</button></div>
+    <label for="export-text">复制方案并粘贴回小程序保存</label>
+    <textarea id="export-text" readonly rows="8" spellcheck="false"></textarea>
+    <button class="primary" type="button" id="copy-export">复制方案</button>
+    <p role="status" id="copy-status"></p>
+  </dialog>
+</body>
+</html>

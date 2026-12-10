@@ -1,0 +1,139 @@
+<view class="screen {{dark ? 'dark' : ''}} {{dragPlayer ? 'dragging' : ''}}">
+  <view wx:if="{{dragPlayer}}" class="drag-card job-{{jobIcons[dragPlayer.job]}}" style="left:{{dragX}}px;top:{{dragY}}px;">
+    <image class="job-icon" src="/assets/job-{{jobIcons[dragPlayer.job]}}.png" mode="aspectFit" aria-hidden="true" />
+    <text>{{dragPlayer.name}}</text>
+  </view>
+  <view class="body">
+    <view wx:if="{{error}}" class="card">
+      <view class="error" role="alert">{{error}}</view><button class="outline" hover-class="pressed" bindtap="load">重试</button>
+    </view>
+    <view wx:elif="{{loading}}" class="card muted">正在读取报名名单…</view>
+    <block wx:else>
+      <view class="page-intro">
+        <view class="title wrap">{{event.title}}</view>
+        <view class="muted">已报名 {{participants.length}} · 已编队 {{assigned}}{{event.type === '帮战' ? ' / ' + capacity : ''}} · 已请假 {{onLeave}}</view>
+      </view>
+      <view wx:if="{{!participants.length && event.type !== '帮战'}}" class="card state">
+        <image class="state-art" src="/assets/pig-activities.png" mode="aspectFit" aria-hidden="true" />
+        <view class="section-title">暂无报名成员</view>
+        <view class="muted">帮众报名后即可为其分队。</view>
+      </view>
+      <block wx:elif="{{event.type === '帮战'}}">
+        <view class="card head roster-submit">
+          <text class="muted">{{dirty ? '草稿未提交' : '当前排表已同步'}}</text>
+          <button class="button" disabled="{{!dirty || busy}}" bindtap="submitRoster">提交排表</button>
+        </view>
+        <view class="options roster-tools">
+          <view class="option-cell"><button class="outline option" hover-class="pressed" bindtap="togglePresets" aria-expanded="{{presetsOpen}}">阵容预设</button></view>
+          <view class="option-cell"><button class="outline option" hover-class="pressed" bindtap="toggleDesktop" aria-expanded="{{desktopOpen}}">电脑排表</button></view>
+        </view>
+        <view class="card stack" wx:if="{{presetsOpen}}">
+          <view class="muted">预设记住席位的职业和分支。套用时从候选区补空位。</view>
+          <button class="outline tool-button" hover-class="pressed" disabled="{{busy || !assigned}}" bindtap="savePreset">保存当前阵容</button>
+          <picker wx:if="{{presets.length}}" mode="selector" range="{{presetNames}}" disabled="{{busy}}" bindchange="applyPreset">
+            <view class="select">选择预设并自动填入<view class="chevron down"></view></view>
+          </picker>
+          <view wx:else class="muted">暂无已保存的阵容。</view>
+        </view>
+        <view class="card stack" wx:if="{{desktopOpen}}">
+          <view class="muted">在电脑浏览器打开排表页，粘贴当前名单，排完后将方案粘贴回来。</view>
+          <button wx:if="{{rosterWebUrl}}" class="outline tool-button" hover-class="pressed" bindtap="copyDesktopUrl">复制网页版地址</button>
+          <button class="outline tool-button" hover-class="pressed" disabled="{{busy}}" bindtap="exportDesktop">复制排表码</button>
+          <textarea class="textarea" value="{{desktopPlan}}" bindinput="editDesktopPlan" maxlength="-1" placeholder="粘贴电脑端导出的排表码" placeholder-class="placeholder" />
+          <button class="button tool-button" hover-class="pressed" disabled="{{busy || !desktopPlan}}" bindtap="importDesktop">导入到草稿</button>
+        </view>
+        <view class="card selection" wx:if="{{selected}}">
+          <view class="head">
+            <view class="grow">
+              <view class="label wrap">{{selected.name}} <text class="muted">已选中</text></view>
+              <text class="muted">{{selected.job}}{{selected.branch ? ' · ' + selected.branch : ''}} · {{selected.slot ? selected.teamLabel : '候选区'}}</text>
+            </view>
+            <button class="plain" hover-class="pressed" bindtap="clearSelection" disabled="{{busy}}">取消</button>
+          </view>
+          <view class="row selection-actions" wx:if="{{selectedBranches.length || selected.slot}}">
+            <picker wx:if="{{selectedBranches.length}}" class="grow" mode="selector" range="{{selectedBranches}}" bindchange="chooseBranch" disabled="{{busy}}">
+              <view class="outline">出战分支 · {{selected.branch || '待定'}} <view class="chevron down"></view></view>
+            </picker>
+            <button wx:if="{{selected.slot}}" class="outline grow" hover-class="pressed" bindtap="returnToCandidates" disabled="{{busy}}">退回候选</button>
+          </view>
+          <view class="muted selection-instruction">点空位入队，点已占席位换人。</view>
+        </view>
+
+        <view class="card candidate-panel">
+          <view class="line-button candidate-toggle drop-zone {{dragTarget === 0 ? 'drop-target' : ''}}" data-slot="{{0}}" hover-class="pressed" bindtap="toggleCandidates" role="button" aria-expanded="{{candidatesOpen}}">
+            <view class="grow section-title">候选区</view><text class="badge">{{candidateCount}} 位</text>
+            <view class="chevron {{candidatesOpen ? 'up' : 'down'}}"></view>
+          </view>
+          <block wx:if="{{candidatesOpen}}">
+            <view wx:if="{{candidateCount}}" class="muted drag-hint">拖住卡片右侧把手排位，拖到团名可切换团。</view>
+            <picker wx:if="{{candidateCount}}" mode="selector" range="{{candidateFilters}}" value="{{jobFilter}}" bindchange="filterCandidates">
+              <view class="select filter-select">{{candidateFilters[jobFilter]}}<view class="chevron down"></view></view>
+            </picker>
+            <view class="muted candidate-empty" wx:if="{{!candidates.length}}">{{candidateCount ? '该职业暂无候选成员。' : participants.length ? '已报名的成员均已编队。' : '暂无报名成员。'}}</view>
+            <view class="candidate-grid" wx:else>
+              <view wx:for="{{candidates}}" wx:key="_id" class="player-card job-{{jobIcons[item.job]}} {{selectedId === item.userId ? 'chosen-player' : ''}}"
+                role="button" hover-class="pressed" data-id="{{item.userId}}" data-player="{{item.userId}}" bindtap="pickCandidate"
+                bindlongpress="beginDrag" bindtouchmove="dragMove" bindtouchend="finishDrag" bindtouchcancel="cancelDrag">
+                <image class="job-icon" src="/assets/job-{{jobIcons[item.job]}}.png" mode="aspectFit" aria-hidden="true" />
+                <view class="grow">
+                  <view class="player-name">{{item.name}}</view>
+                  <view class="player-meta">{{item.job}}{{item.branch ? ' · ' + item.branch : jobBranches[item.job] ? ' · 待定' : ''}}{{item.position ? ' · ' + item.position : ''}}</view>
+                </view>
+                <view class="drag-handle" data-player="{{item.userId}}" catchtouchstart="beginDrag" catchtouchmove="dragMove"
+                  catchtouchend="finishDrag" catchtouchcancel="cancelDrag" catchtap="stopTap" aria-hidden="true">⠿</view>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <view class="options three division-tabs">
+          <view wx:for="{{divisions}}" wx:key="name" class="option-cell">
+            <button class="outline option division-tab drop-zone {{divisionIndex === index ? 'selected' : ''}} {{dragDivision === index ? 'drop-target' : ''}}" hover-class="pressed" data-division="{{index}}" data-index="{{index}}" bindtap="switchDivision" aria-pressed="{{divisionIndex === index}}">
+              <text>{{item.name}}</text><text class="muted">{{item.count}} / {{item.capacity}}</text>
+            </button>
+          </view>
+        </view>
+        <view class="squad-grid">
+          <view wx:for="{{squads}}" wx:for-item="squad" wx:key="team" class="card squad">
+            <view class="head squad-head"><text class="label">{{squad.name}}</text><text class="muted">{{squad.count}} / {{squadSize}}</text></view>
+            <view wx:for="{{squad.slots}}" wx:for-item="slot" wx:key="number"
+              class="player-card seat drop-zone {{slot.player ? 'job-' + jobIcons[slot.player.job] : 'empty-seat'}} {{selectedId && selectedId === slot.player.userId ? 'chosen-player' : ''}} {{dragTarget === slot.number ? 'drop-target' : ''}}"
+              data-id="{{slot.player.userId}}" data-player="{{slot.player.userId}}" data-number="{{slot.number}}" data-slot="{{slot.number}}" bindtap="tapSlot"
+              bindlongpress="beginDrag" bindtouchmove="dragMove" bindtouchend="finishDrag" bindtouchcancel="cancelDrag" hover-class="pressed" role="button"
+              aria-label="{{squad.name + ' ' + slot.seat + '号位 ' + (slot.player ? slot.player.name + ' ' + slot.player.job + ' ' + slot.player.branch : '空位')}}">
+              <block wx:if="{{slot.player}}">
+                <image class="job-icon" src="/assets/job-{{jobIcons[slot.player.job]}}.png" mode="aspectFit" aria-hidden="true" />
+                <view class="grow"><view class="player-name">{{slot.player.name}}</view><view class="player-meta">{{slot.player.job}}{{slot.player.branch ? ' · ' + slot.player.branch : jobBranches[slot.player.job] ? ' · 待定' : ''}}</view></view>
+                <view class="drag-handle" data-player="{{slot.player.userId}}" catchtouchstart="beginDrag" catchtouchmove="dragMove"
+                  catchtouchend="finishDrag" catchtouchcancel="cancelDrag" catchtap="stopTap" aria-hidden="true">⠿</view>
+              </block>
+              <text wx:else>{{slot.seat}} 号空位</text>
+            </view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="card compact roster-filter">
+          <view class="muted">选择成员所在队伍后立即保存。</view>
+          <picker mode="selector" range="{{filters}}" value="{{filterIndex}}" bindchange="filter" aria-label="筛选队伍">
+            <view class="select">{{filters[filterIndex]}}<view class="chevron down"></view></view>
+          </picker>
+        </view>
+        <view wx:for="{{groups}}" wx:for-item="group" wx:key="team" class="card">
+          <view class="head"><view class="section-title">{{group.name}}</view><text class="badge">{{group.members.length}} 位</text></view>
+          <view wx:if="{{!group.members.length}}" class="muted roster-member">这支队伍暂无成员。</view>
+          <view wx:for="{{group.members}}" wx:for-item="player" wx:key="_id" class="row roster-member">
+            <image class="job-icon" src="/assets/job-{{jobIcons[player.job]}}.png" mode="aspectFit" aria-hidden="true" />
+            <view class="grow">
+              <view class="label wrap">{{player.name}}</view>
+              <view class="muted">{{player.job}}{{player.branch ? ' · ' + player.branch : ''}}{{player.position ? ' · ' + player.position : ''}}</view>
+            </view>
+            <picker class="move-team" mode="selector" range="{{teams}}" value="{{player.team}}" disabled="{{busy}}" data-participant="{{player.userId}}" data-revision="{{player.revision}}" aria-label="为 {{player.name}} 分队" bindchange="assign">
+              <view class="outline row action-team">{{player.team ? '换队' : '分队'}}<view class="chevron down"></view></view>
+            </picker>
+          </view>
+        </view>
+      </block>
+    </block>
+  </view>
+</view>

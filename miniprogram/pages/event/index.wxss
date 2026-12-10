@@ -1,0 +1,8 @@
+.event-title { margin: 14rpx 0 8rpx; }
+.description { border-top: 1px solid var(--line); margin-top: 20rpx; padding-top: 18rpx; white-space: pre-wrap; }
+.participant-row { padding: 18rpx 0 0; }
+.participant-row + .participant-row { margin-top: 16rpx; border-top: 1px solid var(--line); }
+.review-row { padding-top: 12rpx; }
+.review-row .row { margin-top: 10rpx; }
+.list-tabs { margin-top: 14rpx; }
+.event-job-icon { margin-right: 8rpx; }

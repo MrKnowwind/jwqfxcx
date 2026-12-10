@@ -1,0 +1,98 @@
+<view class="screen {{dark ? 'dark' : ''}}">
+  <view class="body">
+    <view wx:if="{{error}}" class="card">
+      <view class="error" role="alert">{{error}}</view>
+      <view class="stack"><button class="outline" hover-class="pressed" bindtap="load">重试</button><button class="plain" hover-class="pressed" bindtap="showProfile">查看我的身份</button></view>
+    </view>
+    <view wx:elif="{{loading}}" class="card muted">正在读取活动…</view>
+    <block wx:elif="{{event}}">
+      <view class="card">
+        <view class="head"><text class="badge">{{event.type}}</text><text class="muted">{{started ? '已截止报名' : '报名中'}}</text></view>
+        <view class="title event-title wrap">{{event.title}}</view>
+        <view class="muted">{{when}}（北京时间）</view>
+        <view wx:if="{{!started}}" class="muted">报名和请假于活动开始时截止</view>
+        <view wx:if="{{event.description}}" class="description wrap">{{event.description}}</view>
+      </view>
+      <view wx:if="{{!started}}" class="card stack">
+        <view class="head">
+          <view class="section-title">参与活动</view>
+          <text class="badge">{{enrollment ? '已报名' : leave ? '已请假' : '待选择'}}</text>
+        </view>
+        <block wx:if="{{jobs.length}}">
+          <view class="row">
+            <button class="outline option grow {{attendanceMode === 'enroll' ? 'selected' : ''}}" data-mode="enroll" hover-class="pressed" disabled="{{!!busy}}" bindtap="switchAttendance">报名</button>
+            <button class="outline option grow {{attendanceMode === 'leave' ? 'selected' : ''}}" data-mode="leave" hover-class="pressed" disabled="{{!!busy}}" bindtap="switchAttendance">请假</button>
+          </view>
+          <block wx:if="{{attendanceMode === 'enroll'}}">
+            <block wx:if="{{enrollment}}">
+              <view class="row"><image class="job-icon" src="/assets/job-{{jobIcons[enrollment.job]}}.png" mode="aspectFit" aria-hidden="true" /><text>出战职业 · {{enrollment.job}}{{enrollment.branch ? ' · ' + enrollment.branch : jobBranches[enrollment.job] ? ' · 分支待定' : ''}}</text></view>
+              <button class="outline" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'withdraw'}}" bindtap="withdraw">撤销报名</button>
+            </block>
+            <block wx:else>
+              <view class="muted">选择出战职业</view>
+              <view class="options">
+                <view wx:for="{{jobs}}" wx:key="*this" class="option-cell">
+                  <button class="outline option {{job === item ? 'selected' : ''}}" hover-class="pressed" data-job="{{item}}" bindtap="chooseJob" disabled="{{!!busy}}">
+                    <image class="job-icon event-job-icon" src="/assets/job-{{jobIcons[item]}}.png" mode="aspectFit" aria-hidden="true" />{{item}}
+                  </button>
+                </view>
+              </view>
+              <block wx:if="{{branches.length}}">
+                <view class="muted">出战分支</view>
+                <view class="options">
+                  <view wx:for="{{branches}}" wx:key="*this" class="option-cell">
+                    <button class="outline option {{branch === item ? 'selected' : ''}}" hover-class="pressed" data-branch="{{item}}" bindtap="chooseBranch" disabled="{{!!busy}}">{{item}}</button>
+                  </view>
+                </view>
+              </block>
+              <button class="button" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'enroll'}}" bindtap="enroll">{{leave ? '改为报名' : '确认报名'}}</button>
+            </block>
+          </block>
+          <block wx:else>
+            <view><label for="leave-reason" class="field-label">请假原因 <text class="muted">选填 · 仅管理可见</text></label><input id="leave-reason" class="input" value="{{reason}}" maxlength="100" placeholder="填写请假原因" placeholder-class="placeholder" data-field="reason" disabled="{{!!busy}}" bindinput="edit" /></view>
+            <view wx:if="{{enrollment}}" class="muted">提交请假后将撤销报名，并从队伍中移除。</view>
+            <button class="button" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'leave'}}" bindtap="leave">{{leave ? '更新请假' : '提交请假'}}</button>
+            <button wx:if="{{leave}}" class="outline" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'cancelLeave'}}" bindtap="cancelLeave">撤销请假</button>
+          </block>
+        </block>
+        <button wx:else class="outline" hover-class="pressed" bindtap="showProfile">前往我的，补全角色资料</button>
+      </view>
+      <view wx:if="{{canSubmit}}" class="card stack">
+        <view class="head"><view class="section-title">实战录屏</view><text wx:if="{{enrollment.link}}" class="badge">{{enrollment.grade || '待评级'}}</text></view>
+        <view><label for="link" class="field-label">录屏链接</label><input id="link" class="input" placeholder="粘贴 HTTPS 录屏链接" placeholder-class="placeholder" value="{{link}}" data-field="link" bindinput="edit" maxlength="512" disabled="{{!!busy}}" /></view>
+        <view><label for="note" class="field-label">录屏备注 <text class="muted">选填</text></label><textarea id="note" class="textarea" placeholder="填写需要管理留意的内容" placeholder-class="placeholder" value="{{note}}" data-field="note" bindinput="edit" maxlength="120" disabled="{{!!busy}}" /></view>
+        <view wx:if="{{enrollment.link}}" class="muted">提交新链接或备注后，管理需重新评级。</view>
+        <button class="button" hover-class="pressed" disabled="{{!!busy}}" loading="{{busy === 'submitRecording'}}" bindtap="submit">{{enrollment.link ? '更新录屏' : '提交录屏'}}</button>
+      </view>
+      <view class="card">
+        <view class="head"><view class="section-title">活动名单</view><button wx:if="{{managerial}}" class="outline" hover-class="pressed" bindtap="roster">排表</button></view>
+        <view class="row list-tabs">
+          <button class="outline option grow {{listMode === 'registered' ? 'selected' : ''}}" data-mode="registered" hover-class="pressed" bindtap="switchList">报名 {{participants.length}}</button>
+          <button class="outline option grow {{listMode === 'leave' ? 'selected' : ''}}" data-mode="leave" hover-class="pressed" bindtap="switchList">请假 {{leaves.length}}</button>
+        </view>
+        <block wx:if="{{listMode === 'registered'}}">
+          <view wx:if="{{!participants.length}}" class="muted participant-row">暂无报名。</view>
+          <view wx:for="{{participants}}" wx:key="_id" class="participant-row">
+            <view class="head">
+              <view class="grow"><view class="label wrap">{{item.name}}</view><view class="muted">{{item.teamLabel || '未分队'}}</view></view>
+              <view class="badge"><image class="job-icon event-job-icon" src="/assets/job-{{jobIcons[item.job]}}.png" mode="aspectFit" aria-hidden="true" />{{item.job}}{{item.branch ? ' · ' + item.branch : jobBranches[item.job] ? ' · 待定' : ''}}</view>
+            </view>
+            <view wx:if="{{managerial && item.link}}" class="review-row">
+              <view wx:if="{{item.note}}" class="muted wrap">{{item.note}}</view>
+              <view class="row">
+                <button class="outline grow" hover-class="pressed" data-link="{{item.link}}" bindtap="copyLink">复制录屏链接</button>
+                <picker mode="selector" range="{{grades}}" data-participant="{{item.userId}}" data-submitted-at="{{item.submittedAt}}" disabled="{{!!busy}}" bindchange="rate">
+                  <view class="outline">{{item.grade || '评级'}}</view>
+                </picker>
+              </view>
+            </view>
+          </view>
+        </block>
+        <block wx:else>
+          <view wx:if="{{!leaves.length}}" class="muted participant-row">暂无请假。</view>
+          <view wx:for="{{leaves}}" wx:key="_id" class="participant-row"><view class="label wrap">{{item.name}}</view><view wx:if="{{item.reason}}" class="muted wrap">{{item.reason}}</view></view>
+        </block>
+      </view>
+    </block>
+  </view>
+</view>
