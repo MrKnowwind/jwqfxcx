@@ -10,12 +10,18 @@ const jobColors = new Map([
   ['鸿音', '#ccad56'], ['潮光', '#70aede'], ['沧澜', '#8883db']
 ])
 const seatCount = 60
+const jobIcons = new Map([
+  ['铁衣', 'tieyi'], ['血河', 'xuehe'], ['碎梦', 'suimeng'], ['神相', 'shenxiang'],
+  ['九灵', 'jiuling'], ['素问', 'suwen'], ['龙吟', 'longyin'], ['玄机', 'xuanji'],
+  ['鸿音', 'hongyin'], ['潮光', 'chaoguang'], ['沧澜', 'canglan']
+])
 const presetLimit = 48
 const branches = { 素问: ['奶', '攻'], 鸿音: ['奶', '攻'], 铁衣: ['御', '攻'], 沧澜: ['御', '攻'] }
 const byId = id => document.getElementById(id)
 const exportButton = byId('open-export')
 const jobFilter = byId('job-filter')
 const status = byId('status')
+const closedDivisions = new Set()
 let roster
 let selected = ''
 
@@ -85,11 +91,92 @@ function card(player, slot, seat) {
   el.draggable = true
   el.dataset.player = player.key
   el.setAttribute('aria-pressed', String(selected === player.key))
-  el.style.setProperty('--job', jobColors.get(player.job))
-  el.append(node('strong', 'player-name', player.name), node('span', 'player-job',
-    player.job + (player.branch ? ' · ' + player.branch : '')))
+  el.title = player.name + ' · ' + player.job + (player.branch ? ' · ' + player.branch : '')
+  fillPlayer(el, player)
   return el
 }
+
+function fillPlayer(element, player) {
+  element.style.setProperty('--job', jobColors.get(player.job))
+  const icon = node('img', 'player-icon')
+  icon.src = './jobs/' + jobIcons.get(player.job) + '.png'
+  icon.alt = player.job
+  icon.draggable = false
+  element.append(icon, node('strong', 'player-name', player.name))
+  if (player.branch) element.append(node('span', 'player-branch', player.branch))
+}
+
+function buildDivisions(occupied, overview = false) {
+  let slot = 0
+  return divisions.map(division => {
+    const section = node(overview ? 'section' : 'details', 'division')
+    const capacity = division.teams * 6
+    const populated = Array.from({ length: capacity }, (_, index) => occupied.has(slot + index + 1)).filter(Boolean).length
+    const header = node(overview ? 'div' : 'summary', 'panel-title division-title')
+    header.append(node('h3', '', division.name), node('span', 'pill', populated + ' / ' + capacity))
+    if (!overview) {
+      section.open = !closedDivisions.has(division.name)
+      header.addEventListener('click', event => {
+        event.preventDefault()
+        section.open = !section.open
+        if (section.open) closedDivisions.delete(division.name)
+        else closedDivisions.add(division.name)
+      })
+    }
+    section.style.setProperty('--teams', division.teams)
+    const grid = node('div', 'squads')
+    for (let team = 0; team < division.teams; team++) {
+      const squad = node('div', 'squad')
+      squad.append(node('h4', '', teamNames[team]))
+      for (let seat = 1; seat <= 6; seat++) {
+        const player = occupied.get(++slot)
+        if (overview) {
+          const row = node('div', player ? 'player overview-seat' : 'overview-seat empty', player ? undefined : '空位')
+          if (player) fillPlayer(row, player)
+          squad.append(row)
+        } else squad.append(card(player, slot, seat))
+      }
+      grid.append(squad)
+    }
+    section.append(header, grid)
+    return section
+  })
+}
+
+function fitOverview() {
+  if (!byId('overview-dialog').open) return
+  const viewport = byId('overview-viewport')
+  const board = byId('overview-board')
+  const scale = Math.min(viewport.clientWidth / board.offsetWidth, viewport.clientHeight / board.offsetHeight, 1)
+  board.style.transform = 'scale(' + scale + ')'
+  const frame = byId('overview-frame')
+  frame.style.width = Math.ceil(board.offsetWidth * scale) + 'px'
+  frame.style.height = Math.ceil(board.offsetHeight * scale) + 'px'
+}
+
+byId('open-overview').addEventListener('click', () => {
+  const occupied = new Map(roster.players.filter(player => player.slot).map(player => [player.slot, player]))
+  const candidates = roster.players.filter(player => !player.slot)
+  const heading = node('div', 'panel-title overview-heading')
+  heading.append(node('h2', '', roster.title || '活动排表'),
+    node('span', '', '已编队 ' + occupied.size + ' / ' + seatCount + ' · 候选 ' + candidates.length))
+  const grid = node('div', 'overview-divisions')
+  grid.append(...buildDivisions(occupied, true))
+  const board = byId('overview-board')
+  board.replaceChildren(heading, grid)
+  if (candidates.length) {
+    const waiting = node('div', 'overview-waiting')
+    waiting.append(...candidates.map(player => {
+      const row = node('div', 'player overview-seat')
+      fillPlayer(row, player)
+      return row
+    }))
+    board.append(node('h3', '', '候选区'), waiting)
+  }
+  byId('overview-dialog').showModal()
+  fitOverview()
+})
+window.addEventListener('resize', fitOverview)
 
 function render() {
   const players = roster?.players || []
@@ -99,6 +186,7 @@ function render() {
   byId('assigned-count').textContent = occupied.size + ' / ' + seatCount
   byId('candidate-count').textContent = candidates.length
   exportButton.disabled = !roster
+  byId('open-overview').disabled = !roster
   jobFilter.disabled = !roster
   byId('return-target').disabled = !roster
   byId('presets').hidden = !roster
@@ -113,26 +201,7 @@ function render() {
   const filtered = candidates.filter(player => !jobFilter.value || player.job === jobFilter.value)
   byId('candidates').replaceChildren(...(filtered.length ? filtered.map(player => card(player)) :
     [node('p', 'help', roster ? '没有符合筛选条件的候选成员。' : '暂无导入名单。')]))
-  let slot = 0
-  byId('divisions').replaceChildren(...divisions.map(division => {
-    const section = node('section', 'division')
-    const capacity = division.teams * 6
-    const populated = players.filter(player => player.slot > slot && player.slot <= slot + capacity).length
-    const header = node('div', 'panel-title')
-    header.append(node('h3', '', division.name), node('span', 'pill', populated + ' / ' + capacity))
-    const grid = node('div', 'squads')
-    for (let team = 0; team < division.teams; team++) {
-      const squad = node('div', 'squad')
-      squad.append(node('h4', '', teamNames[team]))
-      for (let seat = 1; seat <= 6; seat++) {
-        slot++
-        squad.append(card(occupied.get(slot), slot, seat))
-      }
-      grid.append(squad)
-    }
-    section.append(header, grid)
-    return section
-  }))
+  byId('divisions').replaceChildren(...buildDivisions(occupied))
 }
 
 for (const job of jobColors.keys()) jobFilter.add(new Option(job, job))

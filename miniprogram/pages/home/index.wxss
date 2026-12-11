@@ -15,4 +15,34 @@
 .step + .step { border-top: 1px solid var(--line); }
 .step-dot { width: 12rpx; height: 12rpx; transform: rotate(45deg); background: var(--accent); margin: 0 4rpx; }
 .step .muted { margin-top: 4rpx; }
-.member-note { margin: 12rpx 0 22rpx; }
+.member-card { background: linear-gradient(126deg, var(--panel) 42%, var(--chip)); }
+.member-title { margin-top: 12rpx; }
+.member-note { margin-top: 6rpx; }
+.member-card .button { margin-top: 22rpx; }
+.member-art { width: 156rpx; height: 126rpx; flex-shrink: 0; }
+.home-screen { display: flex; flex-direction: column; }
+.home-screen .body { width: 100%; }
+.pig-corner { width: 100%; max-width: 564px; margin: auto auto 0; min-height: 172rpx; display: flex; align-items: flex-end; justify-content: flex-end; padding-top: 12rpx; }
+.pig-corner .pixel-pig { position: relative; width: 206rpx; height: 154rpx; padding: 0; margin: 0; background: transparent; overflow: visible; }
+.pig-sprite { position: absolute; left: 12rpx; bottom: 14rpx; width: 180rpx; height: 130rpx; transform-origin: 50% 100%; }
+.pig-pixel, .pig-cheek { position: absolute; height: 5rpx; }
+.pig-cheek { background: #ed5679; height: 10rpx; width: 20rpx; box-shadow: 5rpx 5rpx #e66a83; }
+.cheek-left { left: 10rpx; top: 70rpx; width: 12rpx; }
+.cheek-right { left: 100rpx; top: 80rpx; }
+.pig-shadow { position: absolute; bottom: 7rpx; left: 27rpx; width: 150rpx; height: 21rpx; border-radius: 50%; background: var(--ink); opacity: .12; }
+.bounce-1, .bounce-2 { animation-duration: .48s; animation-timing-function: ease-out; }
+.bounce-1 { animation-name: pig-bounce; }
+.bounce-2 { animation-name: pig-bounce-restart; }
+@keyframes pig-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(0) scale(1.18, .78); }
+  48% { transform: translateY(-24rpx) scale(.88, 1.13); }
+  74% { transform: translateY(0) scale(1.06, .92); }
+}
+@keyframes pig-bounce-restart {
+  0%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(0) scale(1.18, .78); }
+  48% { transform: translateY(-24rpx) scale(.88, 1.13); }
+  74% { transform: translateY(0) scale(1.06, .92); }
+}
+@media (prefers-reduced-motion: reduce) { .bounce-1, .bounce-2 { animation-duration: .01s; } }

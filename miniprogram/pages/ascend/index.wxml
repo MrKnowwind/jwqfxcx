@@ -1,15 +1,18 @@
-<view class="screen {{dark ? 'dark' : ''}}">
+<view class="screen ascend-screen {{dark ? 'dark' : ''}}">
+  <image wx:if="{{!loading && !error && items.length}}" class="recording-watermark" src="/assets/pig-recording.png" mode="aspectFit" aria-hidden="true" />
   <view class="body">
     <view class="head page-intro">
       <view><view class="title">联赛飞升</view><view class="muted">实战录屏与评级</view></view>
-      <image class="small-art" src="/assets/pig-ascend.png" mode="aspectFit" aria-hidden="true" />
     </view>
     <view wx:if="{{error}}" class="card">
       <view class="error" role="alert">{{error}}</view><button class="outline" hover-class="pressed" bindtap="load">重试</button>
     </view>
     <view wx:elif="{{loading}}" class="card muted">正在读取录屏…</view>
     <block wx:else>
-      <view class="card head"><view class="section-title">联赛评级</view><text class="badge">{{grade || '未评级'}}</text></view>
+      <view class="card head rating-card">
+        <view class="grow"><view class="section-title">联赛评级</view><text class="badge rating-badge">{{grade || '未评级'}}</text></view>
+        <image class="rating-art" src="/assets/pig-cloud.png" mode="aspectFit" aria-hidden="true" />
+      </view>
       <view class="head recordings-heading"><view class="section-title">我的录屏</view><text class="muted">共 {{items.length}} 份</text></view>
       <view wx:if="{{!items.length}}" class="card state">
         <image class="state-art" src="/assets/pig-recording.png" mode="aspectFit" aria-hidden="true" />

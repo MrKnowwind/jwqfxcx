@@ -1,2 +1,8 @@
+.rating-card { background: linear-gradient(126deg, var(--panel) 45%, var(--chip)); }
+.rating-badge { margin-top: 12rpx; }
+.rating-art { width: 138rpx; height: 110rpx; flex-shrink: 0; }
 .recordings-heading { margin: 25rpx 0 16rpx; }
 .recording-note { margin: 10rpx 0 18rpx; overflow-wrap: anywhere; }
+.ascend-screen .body { position: relative; }
+.recording-watermark { position: fixed; bottom: 38rpx; right: 0; width: 610rpx; height: 550rpx; opacity: .17; pointer-events: none; }
+.dark .recording-watermark { opacity: .20; }

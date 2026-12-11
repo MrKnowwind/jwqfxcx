@@ -1,6 +1,7 @@
 const api = require('../../services/api')
 const { applyTheme, errorMessage, showProfile } = require('../../services/ui')
 const { GUILD_NAME, SERVER_NAME } = require('../../config')
+const pigPixels = require('./pixel-pig')
 
 const steps = [
   { title: '填写角色资料', detail: '保存角色名和职业后提交申请', art: 'form' },
@@ -9,7 +10,14 @@ const steps = [
 ]
 
 Page({
-  data: { guild: GUILD_NAME, server: SERVER_NAME, steps, demo: api.demo, status: '', action: '填写资料并申请' },
+  data: { guild: GUILD_NAME, server: SERVER_NAME, steps, demo: api.demo, status: '', action: '填写资料并申请',
+    pigPixels, pigBounce: 0, pigBlush: false, windowHeight: 0 },
+  onLoad() {
+    this.setData({ windowHeight: wx.getWindowInfo().windowHeight })
+  },
+  onResize({ size }) {
+    this.setData({ windowHeight: size.windowHeight })
+  },
   onShow() {
     applyTheme(this)
     return this.load()
@@ -36,5 +44,15 @@ Page({
     } else {
       showProfile()
     }
-  }
+  },
+  tapPig() {
+    this.pigTaps = (this.pigTaps || 0) + 1
+    this.setData({ pigBounce: this.data.pigBounce === 1 ? 2 : 1, pigBlush: this.pigTaps >= 3 })
+    clearTimeout(this.pigTimer)
+    this.pigTimer = setTimeout(() => {
+      this.pigTaps = 0
+      this.setData({ pigBlush: false })
+    }, 5000)
+  },
+  onUnload() { clearTimeout(this.pigTimer) }
 })

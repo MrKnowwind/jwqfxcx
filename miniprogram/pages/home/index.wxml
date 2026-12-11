@@ -1,4 +1,4 @@
-<view class="screen {{dark ? 'dark' : ''}}">
+<view class="screen home-screen {{dark ? 'dark' : ''}}" style="{{windowHeight ? 'min-height:' + windowHeight + 'px' : ''}}">
   <view class="body">
     <view class="masthead head">
       <view class="row">
@@ -28,10 +28,28 @@
       </view>
       <button class="button" hover-class="pressed" bindtap="next">{{action}}</button>
     </view>
-    <view wx:else class="card">
-      <view class="head"><view class="section-title">帮会活动</view><text class="badge">{{statusLabel}}</text></view>
-      <view class="muted member-note">查看帮战安排、报名和提交实战录屏。</view>
+    <view wx:else class="card member-card">
+      <view class="head">
+        <view class="grow">
+          <text class="badge">{{statusLabel}}</text>
+          <view class="section-title member-title">帮会活动</view>
+          <view class="muted member-note">报名、请假与实战录屏</view>
+        </view>
+        <image class="member-art" src="/assets/pig-maple.png" mode="aspectFit" aria-hidden="true" />
+      </view>
       <button class="button" hover-class="pressed" bindtap="next">{{action}}</button>
     </view>
+  </view>
+  <view class="pig-corner">
+    <button class="pixel-pig" aria-label="点一下小猪" bindtap="tapPig" hover-class="none">
+      <view class="pig-shadow"></view>
+      <view class="pig-sprite bounce-{{pigBounce}}">
+        <view wx:for="{{pigPixels}}" wx:key="id" class="pig-pixel" style="{{item.style}}"></view>
+        <block wx:if="{{pigBlush}}">
+          <view class="pig-cheek cheek-left"></view>
+          <view class="pig-cheek cheek-right"></view>
+        </block>
+      </view>
+    </button>
   </view>
 </view>

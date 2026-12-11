@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>剑舞秋枫 · 电脑排表</title>
   <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./roster.css?v=2">
+  <link rel="stylesheet" href="./roster.css?v=3">
   <script defer src="./roster-code.js?v=2"></script>
-  <script defer src="./roster.js?v=2"></script>
+  <script defer src="./roster.js?v=3"></script>
 </head>
 <body>
   <header class="top">
@@ -15,6 +15,7 @@
     <div class="toolbar">
       <button type="button" id="theme-toggle" aria-label="黑夜模式" aria-pressed="true">切换白天</button>
       <button type="button" id="open-import">导入排表码</button>
+      <button type="button" id="open-overview" disabled>总览</button>
       <button type="button" class="primary" id="open-export" disabled>复制排表码</button>
     </div>
   </header>
@@ -50,6 +51,13 @@
       </div>
     </section>
   </main>
+  <dialog id="overview-dialog" aria-labelledby="overview-title">
+    <div class="panel-title overview-toolbar">
+      <h2 id="overview-title">排表总览</h2>
+      <button type="button" data-close="overview-dialog">关闭</button>
+    </div>
+    <div id="overview-viewport"><div id="overview-frame"><div id="overview-board"></div></div></div>
+  </dialog>
   <dialog id="import-dialog">
     <form>
       <div class="panel-title"><h2>导入活动名单</h2><button type="button" data-close="import-dialog">取消</button></div>
