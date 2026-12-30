@@ -62,13 +62,23 @@ h3 { font-size: 16px; }
 #preset-form label { margin: 0; font-size: 15px; color: var(--ink); font-weight: bold; }
 #preset-name { flex: 1 1 134px; }
 #preset-select { flex: 1 1 165px; margin: 0; }
-.workspace { display: grid; grid-template-columns: clamp(230px, 17vw, 306px) minmax(0,1fr); align-items: start; gap: 14px; margin: 14px 0 30px; }
+.workspace { display: grid; grid-template-columns: calc(var(--unit) + 58px) minmax(0,1fr); align-items: start; gap: 14px; margin: 14px 0 30px; }
 aside.panel { position: sticky; top: 12px; }
-#candidates, .overview-waiting { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); gap: 6px; }
-#candidates { max-height: max(160px, calc(100dvh - 245px)); overflow: auto; padding: 3px; }
+#candidates, .overview-waiting { display: grid; grid-template-columns: repeat(auto-fill,var(--unit)); gap: 6px; }
+#candidates { justify-content: center; max-height: max(160px, calc(100dvh - 245px)); overflow: auto; padding: 3px; }
 #candidates .help { grid-column: 1 / -1; text-align: center; padding: 20px 0; }
 .return-target { margin-top: 12px; }
-.workspace > div.panel, #overview-board { container-type: inline-size; }
+main, #overview-board { container-type: inline-size; }
+/* Reserve the candidate rail padding and scrollbar, workspace gap and team panel inset. */
+.workspace { --inset: 106px; --rail: 1; }
+#overview-board { --inset: 0px; --rail: 0; }
+/* Two frames add 22px plus 2px for the wider gap between groups.
+   One shared track size for every seat, including candidates and unoccupied slots. */
+.workspace, :is(.overview-divisions, .overview-waiting) {
+  --columns: 4;
+  --frames: 22px;
+  --unit: calc((100cqw - var(--inset) - var(--frames) - (var(--columns) - 1) * 10px) / (var(--columns) + var(--rail)));
+}
 #divisions, .overview-divisions { display: grid; gap: 12px; align-items: start; }
 .division { min-width: 0; border: 1px solid var(--line); border-radius: 11px; --tone: var(--attack); }
 .division:last-child { --tone: var(--defense); grid-column: 1 / -1; }
@@ -82,8 +92,8 @@ summary.division-title { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary.division-title::after { content: ""; width: 7px; height: 7px; border: solid var(--low); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 details[open] summary::after { transform: rotate(45deg); }
-.squads { display: grid; grid-template-columns: repeat(var(--teams),minmax(0,1fr)); gap: 10px; padding: 8px 10px 10px; }
-.squad { min-width: 0; display: grid; gap: 5px; }
+.squads { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 8px 10px 10px; }
+.squad { flex: 0 0 var(--unit); min-width: 0; display: grid; gap: 5px; }
 .squad h4 { display: flex; align-items: center; gap: 8px; color: var(--low); font-size: 13px; }
 .squad h4::after { content: ""; height: 1px; flex: 1; background: var(--line); }
 .drop, .overview-seat { width: 100%; min-width: 0; height: 40px; padding: 0 9px; font-size: 14px; border-radius: 7px; }
@@ -126,21 +136,29 @@ dialog::backdrop { background: #080b12ba; backdrop-filter: blur(4px); }
 .overview-seat { height: clamp(28px, 3.55vh, 38px); }
 #overview-board > h3 { margin: 12px 0 6px; }
 @container (min-width: 1160px) {
-  #divisions, .overview-divisions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :is(.overview-divisions, .overview-waiting) { --columns: 6; --frames: 46px; }
+  .overview-divisions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 1450px) {
+  .workspace { --columns: 6; --frames: 46px; }
+  #divisions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (max-width: 1040px) {
+  .workspace { --columns: 3; }
 }
 @container (max-width: 735px) {
-  .division:last-child .squads { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .workspace, :is(.overview-divisions, .overview-waiting) { --columns: 3; }
 }
-@container (max-width: 550px) {
-  .squads { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@container (max-width: 560px) {
+  .workspace, :is(.overview-divisions, .overview-waiting) { --columns: 2; }
   .player, .overview-seat { padding-inline: 5px; gap: 4px; font-size: 13px; }
   .player-icon { width: 17px; height: 17px; }
 }
-@container (max-width: 350px) {
-  .division .squads, .division:last-child .squads { grid-template-columns: 1fr; }
+@container (max-width: 365px) {
+  .workspace, :is(.overview-divisions, .overview-waiting) { --columns: 1; }
 }
 @media (max-width: 860px) {
-  .workspace { grid-template-columns: minmax(0,1fr); }
+  .workspace { --inset: 22px; --rail: 0; grid-template-columns: minmax(0,1fr); }
   aside.panel { position: static; }
   #candidates { max-height: 35vh; }
   .panel, #overview-viewport, .overview-toolbar { padding: 10px; }
