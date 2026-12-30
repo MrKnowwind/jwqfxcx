@@ -68,6 +68,12 @@ details[open] > summary.division-title::before { content: '▾'; }
 .over, .player[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 dialog { width: min(570px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); padding: 1.25rem; }
 dialog::backdrop { background: #0d0b0bc9; }
+#job-player { overflow-wrap: anywhere; font-weight: 600; }
+#job-options, #branch-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 8px; }
+#branch-options:not(:empty) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+#job-form [aria-pressed] { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; }
+#job-form [aria-pressed=true] { background: color-mix(in srgb, var(--job, var(--accent)) 22%, var(--panel)); border-color: var(--job, var(--accent)); box-shadow: inset 0 0 0 1px var(--job, var(--accent)); font-weight: bold; }
+#save-job { width: 100%; }
 .error { color: #ffb6aa; margin-bottom: .5rem; }
 #overview-dialog { width: calc(100% - 24px); max-width: 1240px; height: calc(100dvh - 24px); max-height: none; padding: 12px; overflow: hidden; }
 #overview-dialog[open] { display: flex; flex-direction: column; }

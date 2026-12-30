@@ -278,17 +278,113 @@ byId('import-dialog').querySelector('form').addEventListener('submit', event => 
 
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => byId(button.dataset.close).close()))
 const workspace = document.querySelector('.workspace')
+const jobDialog = byId('job-dialog')
+let pendingSwap
+let editingPlayer
+let draftJob
+let draftBranch
+// Finish a queued seat swap before exporting or switching tools.
+document.addEventListener('click', event => {
+  if (pendingSwap && !event.target.closest('[data-player]')) pendingSwap()
+}, true)
+
+function cancelSwap() {
+  clearTimeout(pendingSwap?.timer)
+  pendingSwap = null
+}
+
+function selectJob(job) {
+  draftJob = job
+  draftBranch = job === editingPlayer.job ? editingPlayer.branch : ''
+  for (const button of byId('job-options').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.job === job))
+  }
+  const options = branches[job] || []
+  const group = byId('branch-options')
+  group.replaceChildren()
+  byId('save-job').disabled = options.length > 0 && !draftBranch
+  for (const branch of options) {
+    const button = node('button', '', branch)
+    button.type = 'button'
+    button.setAttribute('aria-pressed', String(branch === draftBranch))
+    button.onclick = () => {
+      draftBranch = branch
+      for (const item of group.children) item.setAttribute('aria-pressed', String(item === button))
+      byId('save-job').disabled = false
+    }
+    group.append(button)
+  }
+}
+
+function editJob(target) {
+  cancelSwap()
+  editingPlayer = roster.players.find(player => player.key === target.dataset.player)
+  byId('job-player').textContent = target.title
+  const group = byId('job-options')
+  group.replaceChildren()
+  for (const [job, icon] of jobIcons) {
+    const button = node('button', '', job)
+    button.type = 'button'
+    button.dataset.job = job
+    button.style.setProperty('--job', jobColors.get(job))
+    const image = node('img', 'player-icon')
+    image.src = './jobs/' + icon + '.png'
+    image.alt = ''
+    button.prepend(image)
+    button.onclick = () => selectJob(job)
+    group.append(button)
+  }
+  selectJob(editingPlayer.job)
+  jobDialog.showModal()
+  group.querySelector('[aria-pressed=true]').focus()
+}
+
+byId('job-form').addEventListener('submit', event => {
+  event.preventDefault()
+  if (branches[draftJob] && !branches[draftJob].includes(draftBranch)) return
+  editingPlayer.job = draftJob
+  editingPlayer.branch = draftBranch
+  if (!editingPlayer.slot && jobFilter.value !== draftJob) jobFilter.value = ''
+  selected = ''
+  jobDialog.close()
+  render()
+  status.textContent = editingPlayer.name + ' 已调整为 ' + draftJob + (draftBranch ? ' · ' + draftBranch : '')
+})
+
+workspace.addEventListener('dblclick', event => {
+  const target = event.target.closest('[data-player]')
+  if (target) editJob(target)
+})
+workspace.addEventListener('keydown', event => {
+  if (event.key === 'F2' && event.target.dataset.player) {
+    event.preventDefault()
+    editJob(event.target)
+  }
+})
 workspace.addEventListener('click', event => {
   const target = event.target.closest('.drop')
   if (!target || !roster) return
   const key = target.dataset.player
-  if (selected && target.dataset.slot !== undefined && selected !== key) return move(selected, Number(target.dataset.slot))
+  cancelSwap()
+  if (selected && target.dataset.slot !== undefined && selected !== key) {
+    const source = selected
+    const slot = Number(target.dataset.slot)
+    if (!key || !event.detail) return move(source, slot)
+    // Wait for a possible double click before swapping two occupied seats.
+    pendingSwap = () => {
+      cancelSwap()
+      move(source, slot)
+    }
+    pendingSwap.timer = setTimeout(pendingSwap, 400)
+    return
+  }
   if (!key) return
   selected = selected === key ? '' : key
   workspace.querySelectorAll('[data-player]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.player === selected)))
   status.textContent = selected ? '已选中 ' + roster.players.find(player => player.key === selected).name + '。请选择席位。' : '已取消选择。'
 })
 workspace.addEventListener('dragstart', event => {
+  cancelSwap()
   const player = event.target.closest('[data-player]')
   if (!player) return
   event.dataTransfer.effectAllowed = 'move'

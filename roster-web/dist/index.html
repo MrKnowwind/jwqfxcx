@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>剑舞秋枫 · 电脑排表</title>
   <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./roster.css?v=3">
+  <link rel="stylesheet" href="./roster.css?v=4">
   <script defer src="./roster-code.js?v=2"></script>
-  <script defer src="./roster.js?v=3"></script>
+  <script defer src="./roster.js?v=4"></script>
 </head>
 <body>
   <header class="top">
@@ -46,11 +46,21 @@
       </aside>
       <div class="panel">
         <div class="panel-title"><h2>队伍列表</h2><span>每队 6 人</span></div>
-        <p class="help">拖动卡片到空位或已有成员的席位。也可以先点人，再点目标席位。</p>
+        <p class="help">双击角色调整职业和分支。拖动换位，或先点人再点目标席位。</p>
         <div id="divisions"></div>
       </div>
     </section>
   </main>
+  <dialog id="job-dialog" aria-labelledby="job-title">
+    <form id="job-form">
+      <div class="panel-title"><h2 id="job-title">调整职业</h2><button type="button" data-close="job-dialog">取消</button></div>
+      <p id="job-player"></p>
+      <div id="job-options" role="group" aria-label="出战职业"></div>
+      <div id="branch-options" role="group" aria-label="职业分支"></div>
+      <p class="help">仅用于本场排表。导回小程序后，提交排表即可生效。</p>
+      <button class="primary" id="save-job" type="submit">确认修改</button>
+    </form>
+  </dialog>
   <dialog id="overview-dialog" aria-labelledby="overview-title">
     <div class="panel-title overview-toolbar">
       <h2 id="overview-title">排表总览</h2>
