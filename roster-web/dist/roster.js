@@ -91,19 +91,47 @@ function card(player, slot, seat) {
   el.draggable = true
   el.dataset.player = player.key
   el.setAttribute('aria-pressed', String(selected === player.key))
-  el.title = player.name + ' · ' + player.job + (player.branch ? ' · ' + player.branch : '')
   fillPlayer(el, player)
   return el
 }
 
+const roles = new Map([
+  ['攻', ['输出', 'M6 15 17 4l4-1-1 5L9 18M4 12l8 8M3 21l5-5']],
+  ['御', ['防御', 'M12 2 3.5 6v5c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V6ZM12 7v9']],
+  ['奶', ['治疗', 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z']]
+])
+
+function roleIcon(branch) {
+  const [label, path] = roles.get(branch)
+  const badge = node('span', 'player-branch')
+  badge.dataset.branch = branch
+  badge.title = label
+  badge.setAttribute('role', 'img')
+  badge.setAttribute('aria-label', label)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  const shape = document.createElementNS(svg.namespaceURI, 'path')
+  shape.setAttribute('d', path)
+  svg.append(shape)
+  badge.append(svg)
+  return badge
+}
+
+for (const target of document.querySelectorAll('.workspace .help, .overview-toolbar h2')) {
+  const legend = node('span', 'legend')
+  for (const [branch, [label]] of roles) legend.append(roleIcon(branch), label)
+  target.append(legend)
+}
+
 function fillPlayer(element, player) {
+  element.title = [player.name, player.job, roles.get(player.branch)?.[0] || player.branch].filter(Boolean).join(' · ')
   element.style.setProperty('--job', jobColors.get(player.job))
   const icon = node('img', 'player-icon')
   icon.src = './jobs/' + jobIcons.get(player.job) + '.png'
   icon.alt = player.job
   icon.draggable = false
   element.append(icon, node('strong', 'player-name', player.name))
-  if (player.branch) element.append(node('span', 'player-branch', player.branch))
+  if (roles.has(player.branch)) element.append(roleIcon(player.branch))
 }
 
 function buildDivisions(occupied, overview = false) {
@@ -143,17 +171,6 @@ function buildDivisions(occupied, overview = false) {
   })
 }
 
-function fitOverview() {
-  if (!byId('overview-dialog').open) return
-  const viewport = byId('overview-viewport')
-  const board = byId('overview-board')
-  const scale = Math.min(viewport.clientWidth / board.offsetWidth, viewport.clientHeight / board.offsetHeight, 1)
-  board.style.transform = 'scale(' + scale + ')'
-  const frame = byId('overview-frame')
-  frame.style.width = Math.ceil(board.offsetWidth * scale) + 'px'
-  frame.style.height = Math.ceil(board.offsetHeight * scale) + 'px'
-}
-
 byId('open-overview').addEventListener('click', () => {
   const occupied = new Map(roster.players.filter(player => player.slot).map(player => [player.slot, player]))
   const candidates = roster.players.filter(player => !player.slot)
@@ -174,9 +191,8 @@ byId('open-overview').addEventListener('click', () => {
     board.append(node('h3', '', '候选区'), waiting)
   }
   byId('overview-dialog').showModal()
-  fitOverview()
 })
-window.addEventListener('resize', fitOverview)
+
 
 function render() {
   const players = roster?.players || []
@@ -304,7 +320,8 @@ function selectJob(job) {
   group.replaceChildren()
   byId('save-job').disabled = options.length > 0 && !draftBranch
   for (const branch of options) {
-    const button = node('button', '', branch)
+    const button = node('button', '', roles.get(branch)[0])
+    button.prepend(roleIcon(branch))
     button.type = 'button'
     button.setAttribute('aria-pressed', String(branch === draftBranch))
     button.onclick = () => {

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>剑舞秋枫 · 电脑排表</title>
   <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./roster.css?v=4">
+  <link rel="stylesheet" href="./roster.css?v=5">
   <script defer src="./roster-code.js?v=2"></script>
-  <script defer src="./roster.js?v=4"></script>
+  <script defer src="./roster.js?v=5"></script>
 </head>
 <body>
   <header class="top">
@@ -29,10 +29,9 @@
       <form id="preset-form">
         <label for="preset-name">阵容预设</label>
         <input id="preset-name" type="text" maxlength="20" placeholder="输入新预设名称" required>
-        <button type="submit">保存当前阵容为预设</button>
+        <button type="submit">保存预设</button>
       </form>
-      <label for="preset-select">选择已保存的预设</label>
-      <select id="preset-select"></select>
+      <select aria-label="已保存的预设" id="preset-select"></select>
       <button type="button" id="apply-preset" disabled>套用到空位</button>
       <button type="button" id="delete-preset" disabled>删除预设</button>
     </section>
@@ -46,7 +45,7 @@
       </aside>
       <div class="panel">
         <div class="panel-title"><h2>队伍列表</h2><span>每队 6 人</span></div>
-        <p class="help">双击角色调整职业和分支。拖动换位，或先点人再点目标席位。</p>
+        <p class="help">双击调整职业与分支，拖动换位，或点选成员后再点席位。</p>
         <div id="divisions"></div>
       </div>
     </section>
@@ -66,7 +65,7 @@
       <h2 id="overview-title">排表总览</h2>
       <button type="button" data-close="overview-dialog">关闭</button>
     </div>
-    <div id="overview-viewport"><div id="overview-frame"><div id="overview-board"></div></div></div>
+    <div id="overview-viewport"><div id="overview-board"></div></div>
   </dialog>
   <dialog id="import-dialog">
     <form>
