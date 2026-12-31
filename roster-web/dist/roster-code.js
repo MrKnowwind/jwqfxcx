@@ -6,8 +6,8 @@ const rosterCodec = (() => {
   function encode({ eventId, title, eventType, rosterRevision, players, presets = [], deletedPresets = [] }) {
     return prefix + JSON.stringify([
       eventId, title, rosterRevision,
-      players.map(({ key, name, job, branch, revision, slot }) =>
-        [key, name, jobs.indexOf(job), branches.indexOf(branch), revision, slot]),
+      players.map(({ key, name, job, branch, revision, slot, signupOrder }) =>
+        [key, name, jobs.indexOf(job), branches.indexOf(branch), revision, slot, ...(signupOrder ? [signupOrder] : [])]),
       presets.map(({ name, seats }) => [name, seats.map(({ slot, job, branch }) =>
         [slot, jobs.indexOf(job), branches.indexOf(branch || '')])]),
       deletedPresets,
@@ -19,8 +19,8 @@ const rosterCodec = (() => {
     const text = input.trim()
     if (!text.startsWith(prefix)) return JSON.parse(text)
     const [eventId, title, rosterRevision, members, templates, deletedPresets = [], eventType] = JSON.parse(text.slice(prefix.length))
-    const players = members.map(([key, name, job, branch, revision, slot]) =>
-      ({ key, name, job: jobs[job], branch: branches[branch], revision, slot }))
+    const players = members.map(([key, name, job, branch, revision, slot, signupOrder]) =>
+      ({ key, name, job: jobs[job], branch: branches[branch], revision, slot, ...(signupOrder ? { signupOrder } : {}) }))
     const presets = templates.map(([name, seats]) => ({ name, seats: seats.map(([slot, job, branch]) =>
       ({ slot, job: jobs[job], branch: branches[branch] })) }))
     if (players.some(item => !item.job || item.branch === undefined) ||

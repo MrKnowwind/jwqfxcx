@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>剑舞秋枫 · 电脑排表</title>
   <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./roster.css?v=6">
-  <script defer src="./roster-code.js?v=2"></script>
-  <script defer src="./roster.js?v=5"></script>
+  <link rel="stylesheet" href="./roster.css?v=7">
+  <script defer src="./roster-code.js?v=3"></script>
+  <script defer src="./roster.js?v=7"></script>
 </head>
 <body>
   <header class="top">
@@ -40,11 +40,12 @@
         <div class="panel-title"><h2>候选区</h2><span class="pill" id="candidate-count">0</span></div>
         <label for="job-filter">筛选职业</label>
         <select id="job-filter" disabled><option value="">全部职业</option></select>
+        <input id="candidate-search" type="search" placeholder="搜索候选角色" aria-label="搜索候选角色" disabled>
         <div id="candidates"></div>
         <button type="button" class="drop empty return-target" id="return-target" data-slot="0" disabled>退回候选区</button>
       </aside>
       <div class="panel">
-        <div class="panel-title"><h2>队伍列表</h2><span>每队 6 人</span></div>
+        <div class="panel-title"><h2>队伍列表</h2><div class="tools"><button id="undo-seat" disabled>撤销换位</button><button class="order-toggle" aria-pressed="false" disabled>报名顺序</button></div></div>
         <p class="help">双击调整职业与分支，拖动换位，或点选成员后再点席位。</p>
         <div id="divisions"></div>
       </div>
@@ -63,7 +64,7 @@
   <dialog id="overview-dialog" aria-labelledby="overview-title">
     <div class="panel-title overview-toolbar">
       <h2 id="overview-title">排表总览</h2>
-      <button type="button" data-close="overview-dialog">关闭</button>
+      <div class="tools"><button class="order-toggle" aria-pressed="false" disabled>报名顺序</button><button type="button" data-close="overview-dialog">关闭</button></div>
     </div>
     <div id="overview-viewport"><div id="overview-board"></div></div>
   </dialog>

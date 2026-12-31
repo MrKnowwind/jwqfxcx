@@ -68,9 +68,27 @@ function parseRoster(input) {
   return data
 }
 
+const undoSeat = byId('undo-seat')
+const search = byId('candidate-search')
+const orderButtons = document.querySelectorAll('.order-toggle')
+let lastMove
+for (const button of orderButtons) button.onclick = () => {
+  const visible = document.body.classList.toggle('show-order')
+  for (const toggle of orderButtons) toggle.setAttribute('aria-pressed', String(visible))
+}
+undoSeat.onclick = () => {
+  if (!lastMove) return
+  roster.players.forEach((player, index) => { player.slot = lastMove[index] })
+  lastMove = null
+  selected = ''
+  status.textContent = '已撤销上次席位调整。'
+  render()
+}
+
 function move(key, slot) {
   const player = roster?.players.find(item => item.key === key)
   if (!player || player.slot === slot) return
+  lastMove = roster.players.map(item => item.slot)
   const other = slot ? roster.players.find(item => item.slot === slot) : null
   if (other) other.slot = player.slot
   player.slot = slot
@@ -130,6 +148,11 @@ function fillPlayer(element, player) {
   icon.src = './jobs/' + jobIcons.get(player.job) + '.png'
   icon.alt = player.job
   icon.draggable = false
+  if (Number.isSafeInteger(player.signupOrder) && player.signupOrder > 0) {
+    const order = node('span', 'signup-order', '#' + player.signupOrder)
+    order.title = '报名顺序 ' + player.signupOrder
+    element.append(order)
+  }
   element.append(icon, node('strong', 'player-name', player.name))
   if (roles.has(player.branch)) element.append(roleIcon(player.branch))
 }
@@ -203,7 +226,13 @@ function render() {
   byId('candidate-count').textContent = candidates.length
   exportButton.disabled = !roster
   byId('open-overview').disabled = !roster
-  jobFilter.disabled = !roster
+  undoSeat.disabled = !lastMove
+  search.disabled = jobFilter.disabled = !roster
+  const ranked = players.some(player => player.signupOrder)
+  for (const toggle of orderButtons) {
+    toggle.disabled = !ranked
+    toggle.title = ranked ? '显示或隐藏报名序号' : '暂无报名顺序，请从新版小程序复制含报名序号的名单'
+  }
   byId('return-target').disabled = !roster
   byId('presets').hidden = !roster
   if (roster) {
@@ -214,7 +243,9 @@ function render() {
     byId('apply-preset').disabled = !select.value
     byId('delete-preset').disabled = !select.value
   }
-  const filtered = candidates.filter(player => !jobFilter.value || player.job === jobFilter.value)
+  const query = search.value.trim().toLowerCase()
+  const filtered = candidates.filter(player => (!jobFilter.value || player.job === jobFilter.value) &&
+    player.name.toLowerCase().includes(query))
   byId('candidates').replaceChildren(...(filtered.length ? filtered.map(player => card(player)) :
     [node('p', 'help', roster ? '没有符合筛选条件的候选成员。' : '暂无导入名单。')]))
   byId('divisions').replaceChildren(...buildDivisions(occupied))
@@ -222,6 +253,7 @@ function render() {
 
 for (const job of jobColors.keys()) jobFilter.add(new Option(job, job))
 jobFilter.addEventListener('change', render)
+search.addEventListener('input', render)
 byId('preset-select').addEventListener('change', event => {
   byId('apply-preset').disabled = !event.target.value
   byId('delete-preset').disabled = !event.target.value
@@ -253,6 +285,7 @@ byId('apply-preset').addEventListener('click', () => {
   if (!preset) return
   let filled = 0
   const seats = preset.seats.slice().sort((a, b) => Number(Boolean(b.branch)) - Number(Boolean(a.branch)) || a.slot - b.slot)
+  lastMove = null
   for (const { slot, job, branch } of seats) {
     if (roster.players.some(player => player.slot === slot)) continue
     const player = roster.players.find(item => !item.slot && item.job === job && (!branch || item.branch === branch))
@@ -279,6 +312,9 @@ byId('import-dialog').querySelector('form').addEventListener('submit', event => 
   event.preventDefault()
   try {
     roster = parseRoster(byId('import-text').value)
+    lastMove = null
+    search.value = ''
+    roster.players.sort((a, b) => (a.signupOrder || 0) - (b.signupOrder || 0))
     selected = ''
     jobFilter.value = ''
     byId('event-title').textContent = roster.title
@@ -412,6 +448,7 @@ workspace.addEventListener('dragover', event => {
   if (!target || !roster) return
   event.preventDefault()
   event.dataTransfer.dropEffect = 'move'
+  if (target.classList.contains('over')) return
   workspace.querySelector('.over')?.classList.remove('over')
   target.classList.add('over')
 })

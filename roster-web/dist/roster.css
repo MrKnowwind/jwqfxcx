@@ -65,7 +65,7 @@ h3 { font-size: 16px; }
 .workspace { display: grid; grid-template-columns: calc(var(--unit) + 58px) minmax(0,1fr); align-items: start; gap: 14px; margin: 14px 0 30px; }
 aside.panel { position: sticky; top: 12px; }
 #candidates, .overview-waiting { display: grid; grid-template-columns: repeat(auto-fill,var(--unit)); gap: 6px; }
-#candidates { justify-content: center; max-height: max(160px, calc(100dvh - 245px)); overflow: auto; padding: 3px; }
+#candidates { justify-content: center; max-height: min(48vh, max(130px, calc(100dvh - 290px))); overflow: auto; padding: 3px; }
 #candidates .help { grid-column: 1 / -1; text-align: center; padding: 20px 0; }
 .return-target { margin-top: 12px; }
 main, #overview-board { container-type: inline-size; }
@@ -172,4 +172,20 @@ dialog::backdrop { background: #080b12ba; backdrop-filter: blur(4px); }
   #preset-select { flex-basis: 100%; }
   .legend { display: flex; margin-top: 6px; }
   .legend .player-branch:first-child { margin-left: 0; }
+}
+.tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tools button { font-size: 13px; min-height: 34px; padding: 5px 9px; }
+.order-toggle::before { content: ""; display: inline-block; width: 22px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 12px; background: radial-gradient(circle at 6px, var(--low) 4px, transparent 5px) var(--line); }
+.order-toggle[aria-pressed=true]::before { background: radial-gradient(circle at 16px, var(--primary-text) 4px, transparent 5px) var(--accent); }
+.signup-order { display: none; color: var(--accent); font-size: 12px; font-weight: bold; }
+.show-order .signup-order { display: inline; }
+.show-order .player { gap: 4px; padding-inline: 5px; }
+#candidate-search { width: 100%; margin-bottom: 8px; }
+.drop.over, .player[aria-pressed=true] { background: color-mix(in srgb,var(--accent) 16%,var(--panel)); }
+.player:active { cursor: grabbing; }
+@media (hover:hover) {
+  button.player:hover { box-shadow: inset 0 0 0 1px var(--job); filter: brightness(1.08); }
+}
+@media (max-width: 550px) {
+  .overview-toolbar, .workspace .panel-title { flex-wrap: wrap; }
 }
